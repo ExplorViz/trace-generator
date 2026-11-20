@@ -8,7 +8,7 @@ const router = Router();
 
 // Default OpenTelemetry collector configuration (configurable via environment variables)
 const DEFAULT_TARGET_HOSTNAME = process.env.OTEL_COLLECTOR_HOSTNAME || 'otel-collector';
-const DEFAULT_TARGET_PORT = parseInt(process.env.OTEL_COLLECTOR_PORT || '55678', 10);
+const DEFAULT_TARGET_PORT = parseInt(process.env.OTEL_COLLECTOR_PORT || '4317', 10);
 
 const traceExporter = new FakeTraceExporter(DEFAULT_TARGET_HOSTNAME, DEFAULT_TARGET_PORT);
 const traceService = new TraceService(sharedLandscapeStore, traceExporter);

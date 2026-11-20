@@ -25,7 +25,7 @@ const DEFAULT_CUSTOM_ATTRIBUTES: Omit<CustomAttribute, 'id'>[] = [
 export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormProps) {
   const [formData, setFormData] = useState<Omit<TraceGenerationRequest, 'customAttributes'>>({
     targetHostname: 'otel-collector',
-    targetPort: 55678,
+    targetPort: 4317,
     duration: 1000,
     callCount: 50,
     maxCallDepth: 10,

@@ -80,7 +80,7 @@ The following environment variables can be configured when running the Docker co
 | ------------------------- | -------------------------------- | -------------- |
 | `BACKEND_PORT`            | Port for the backend server      | 8079           |
 | `OTEL_COLLECTOR_HOSTNAME` | OpenTelemetry Collector hostname | otel-collector |
-| `OTEL_COLLECTOR_PORT`     | OpenTelemetry Collector port     | 55678          |
+| `OTEL_COLLECTOR_PORT`     | OpenTelemetry Collector port     | 4317           |
 
 Example with custom configuration:
 
