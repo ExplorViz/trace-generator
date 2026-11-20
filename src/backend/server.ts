@@ -33,7 +33,7 @@ export function createServer(): Express {
   app.use(express.static(publicPath));
 
   // Fallback to index.html for client-side routing (SPA)
-  app.get('*', (req, res) => {
+  app.get('/{*splat}', (req, res) => {
     // Don't serve index.html for API routes
     if (req.path.startsWith('/api')) {
       return res.status(404).json({ error: 'Not found' });

@@ -116,7 +116,9 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
 
   // Always holds the latest sendTrace, so repeated sends pick up form changes made while repeating
   const sendTraceRef = useRef(sendTrace);
-  sendTraceRef.current = sendTrace;
+  useEffect(() => {
+    sendTraceRef.current = sendTrace;
+  });
 
   const startRepeating = () => {
     // The start button is not a submit button, so run the form's validation explicitly

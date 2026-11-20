@@ -18,29 +18,26 @@ export function LandscapeEditor({ landscape, onLandscapeUpdated, onError }: Land
   const [localLandscape, setLocalLandscape] = useState<CleanedLandscape[]>(landscape);
   const isInternalUpdateRef = useRef(false);
   const [availablePresets, setAvailablePresets] = useState<Array<{ name: string; filename: string }>>([]);
-  const [isLoadingPresets, setIsLoadingPresets] = useState(false);
+  const [isLoadingPresets, setIsLoadingPresets] = useState(true);
 
+  // Presets are only loaded once on mount; state is set in promise callbacks only
   useEffect(() => {
-    loadPresets();
+    apiClient
+      .listPresetLandscapes()
+      .then((presets) => {
+        setAvailablePresets(presets);
+        if (presets.length === 0) {
+          console.log('No preset landscapes found');
+        } else {
+          console.log(`Loaded ${presets.length} preset landscape(s):`, presets.map((p) => p.name).join(', '));
+        }
+      })
+      .catch((err: any) => {
+        console.error('Failed to load preset landscapes:', err.message);
+        setAvailablePresets([]);
+      })
+      .finally(() => setIsLoadingPresets(false));
   }, []);
-
-  const loadPresets = async () => {
-    try {
-      setIsLoadingPresets(true);
-      const presets = await apiClient.listPresetLandscapes();
-      setAvailablePresets(presets);
-      if (presets.length === 0) {
-        console.log('No preset landscapes found');
-      } else {
-        console.log(`Loaded ${presets.length} preset landscape(s):`, presets.map((p) => p.name).join(', '));
-      }
-    } catch (err: any) {
-      console.error('Failed to load preset landscapes:', err.message);
-      setAvailablePresets([]);
-    } finally {
-      setIsLoadingPresets(false);
-    }
-  };
 
   const loadPreset = async (presetName: string) => {
     try {

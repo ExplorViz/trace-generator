@@ -10,7 +10,7 @@ export interface LandscapeFormResetHandle {
 interface LandscapeGenerationFormProps {
   onLandscapeGenerated: (landscape: CleanedLandscape[]) => void;
   onError: (error: string) => void;
-  resetButtonRef?: React.RefObject<LandscapeFormResetHandle>;
+  resetButtonRef?: React.RefObject<LandscapeFormResetHandle | null>;
 }
 
 const DEFAULT_FORM_DATA: LandscapeGenerationRequest = {

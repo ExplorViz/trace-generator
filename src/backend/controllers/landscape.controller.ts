@@ -109,7 +109,7 @@ export class LandscapeController {
   loadPreset = async (req: Request, res: Response): Promise<void> => {
     try {
       const presetName = req.params.name;
-      if (!presetName || !presetName.match(/^[a-zA-Z0-9_-]+$/)) {
+      if (typeof presetName !== 'string' || !presetName.match(/^[a-zA-Z0-9_-]+$/)) {
         res.status(400).json({ error: 'Invalid preset name' });
         return;
       }

@@ -19,24 +19,24 @@ describe('Server', () => {
       };
 
       // Health check should be accessible
-      expect(app._router).toBeDefined();
+      expect(app.router).toBeDefined();
     });
 
     it('should configure middleware', () => {
       const app = createServer();
 
       // Check that the app has middleware configured
-      // Express apps have a _router property when middleware is added
-      expect(app._router).toBeDefined();
-      expect(app._router.stack).toBeDefined();
-      expect(app._router.stack.length).toBeGreaterThan(0);
+      // Express apps have a router property when middleware is added
+      expect(app.router).toBeDefined();
+      expect(app.router.stack).toBeDefined();
+      expect(app.router.stack.length).toBeGreaterThan(0);
     });
 
     it('should configure API routes', () => {
       const app = createServer();
 
       // Check that routes are registered
-      const routes = app._router.stack.filter((layer: any) => layer.route).map((layer: any) => layer.route.path);
+      const routes = app.router.stack.filter((layer: any) => layer.route).map((layer: any) => layer.route.path);
 
       expect(routes).toContain('/health');
     });
@@ -45,7 +45,7 @@ describe('Server', () => {
       const app = createServer();
 
       // Check that landscape router is mounted
-      const routers = app._router.stack
+      const routers = app.router.stack
         .filter((layer: any) => layer.name === 'router')
         .map((layer: any) => layer.regexp);
 
@@ -57,7 +57,7 @@ describe('Server', () => {
       const app = createServer();
 
       // Check for body parser middleware
-      const hasBodyParser = app._router.stack.some((layer: any) => layer.name === 'jsonParser');
+      const hasBodyParser = app.router.stack.some((layer: any) => layer.name === 'jsonParser');
 
       expect(hasBodyParser).toBe(true);
     });
@@ -66,7 +66,7 @@ describe('Server', () => {
       const app = createServer();
 
       // Check for urlencoded parser middleware
-      const hasUrlencodedParser = app._router.stack.some((layer: any) => layer.name === 'urlencodedParser');
+      const hasUrlencodedParser = app.router.stack.some((layer: any) => layer.name === 'urlencodedParser');
 
       expect(hasUrlencodedParser).toBe(true);
     });
@@ -75,7 +75,7 @@ describe('Server', () => {
       const app = createServer();
 
       // Check for CORS middleware
-      const hasCors = app._router.stack.some((layer: any) => layer.name === 'corsMiddleware');
+      const hasCors = app.router.stack.some((layer: any) => layer.name === 'corsMiddleware');
 
       expect(hasCors).toBe(true);
     });
@@ -84,7 +84,7 @@ describe('Server', () => {
       const app = createServer();
 
       // Check for static file middleware
-      const hasStatic = app._router.stack.some((layer: any) => layer.name === 'serveStatic');
+      const hasStatic = app.router.stack.some((layer: any) => layer.name === 'serveStatic');
 
       expect(hasStatic).toBe(true);
     });
@@ -93,9 +93,9 @@ describe('Server', () => {
       const app = createServer();
 
       // Check that there's a wildcard route at the end
-      const routes = app._router.stack.filter((layer: any) => layer.route).map((layer: any) => layer.route.path);
+      const routes = app.router.stack.filter((layer: any) => layer.route).map((layer: any) => layer.route.path);
 
-      expect(routes).toContain('*');
+      expect(routes).toContain('/{*splat}');
     });
 
     it('should return 404 for unknown API routes', () => {
@@ -103,7 +103,7 @@ describe('Server', () => {
 
       // The wildcard handler should check for /api paths
       // This is tested by the route configuration
-      expect(app._router.stack.length).toBeGreaterThan(0);
+      expect(app.router.stack.length).toBeGreaterThan(0);
     });
   });
 
@@ -127,7 +127,7 @@ describe('Server', () => {
     it('should configure middleware in correct order', () => {
       const app = createServer();
 
-      const middlewareNames = app._router.stack.filter((layer: any) => layer.name).map((layer: any) => layer.name);
+      const middlewareNames = app.router.stack.filter((layer: any) => layer.name).map((layer: any) => layer.name);
 
       // CORS should come before other middleware
       const corsIndex = middlewareNames.indexOf('corsMiddleware');
@@ -141,7 +141,7 @@ describe('Server', () => {
     it('should configure routes after middleware', () => {
       const app = createServer();
 
-      const stack = app._router.stack;
+      const stack = app.router.stack;
       let lastMiddlewareIndex = -1;
       let firstRouteIndex = -1;
 
@@ -166,7 +166,7 @@ describe('Server', () => {
       const app = createServer();
 
       // The app should have a catch-all route handler
-      const hasCatchAll = app._router.stack.some((layer: any) => layer.route && layer.route.path === '*');
+      const hasCatchAll = app.router.stack.some((layer: any) => layer.route && layer.route.path === '/{*splat}');
 
       expect(hasCatchAll).toBe(true);
     });
@@ -175,7 +175,7 @@ describe('Server', () => {
       const app = createServer();
 
       // The wildcard route should handle both API 404s and SPA routing
-      const wildcardHandlers = app._router.stack.filter((layer: any) => layer.route && layer.route.path === '*');
+      const wildcardHandlers = app.router.stack.filter((layer: any) => layer.route && layer.route.path === '/{*splat}');
 
       expect(wildcardHandlers.length).toBeGreaterThan(0);
     });

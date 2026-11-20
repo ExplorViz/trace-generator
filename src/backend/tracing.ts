@@ -1,9 +1,8 @@
 import { Span, SpanOptions, Attributes } from '@opentelemetry/api';
 import { NodeSDK } from '@opentelemetry/sdk-node';
-import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
-import { ReadableSpan, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { ReadableSpan, SimpleSpanProcessor, SpanExporter, TracerProvider } from '@opentelemetry/sdk-trace';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-grpc';
-import { Resource } from '@opentelemetry/resources';
+import { resourceFromAttributes } from '@opentelemetry/resources';
 import { ATTR_SERVICE_NAME, ATTR_TELEMETRY_SDK_LANGUAGE } from '@opentelemetry/semantic-conventions';
 import { HrTime } from '@opentelemetry/api';
 import { addHrTimes, ExportResult, ExportResultCode, hrTime, millisToHrTime } from '@opentelemetry/core';
@@ -32,7 +31,7 @@ export class TraceExportError extends Error {
 export class FakeTraceExporter {
   private readonly tracerName = 'trace-generator';
   private readonly sdk = new NodeSDK();
-  private tracerProviders = new Map<string, NodeTracerProvider>();
+  private tracerProviders = new Map<string, TracerProvider>();
   private exporter: DynamicUrlExporter;
 
   constructor(hostname: string, port: number) {
@@ -52,12 +51,12 @@ export class FakeTraceExporter {
 
     let tracerProvider = this.tracerProviders.get(fakeSpan.service);
     if (tracerProvider === undefined) {
-      tracerProvider = new NodeTracerProvider({
-        resource: new Resource({
+      tracerProvider = new TracerProvider({
+        resource: resourceFromAttributes({
           [ATTR_SERVICE_NAME]: fakeSpan.service,
           [ATTR_TELEMETRY_SDK_LANGUAGE]: 'java',
         }),
-        spanProcessors: [new SimpleSpanProcessor(this.exporter)],
+        spanProcessors: [new SimpleSpanProcessor({ exporter: this.exporter })],
       });
       this.tracerProviders.set(fakeSpan.service, tracerProvider);
     }
@@ -103,7 +102,7 @@ export class FakeTraceExporter {
  * Delegates calls to an instance of {@link OTLPTraceExporter} and allows
  * dynamically changing the target URL by swapping out the underlying exporter instance.
  */
-class DynamicUrlExporter {
+class DynamicUrlExporter implements SpanExporter {
   private hostname: string;
   private port: number;
   private exporter: OTLPTraceExporter;

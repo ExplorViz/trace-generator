@@ -9,27 +9,20 @@ import { TraceGenerationForm } from './components/TraceGenerationForm';
 
 function App() {
   const [landscape, setLandscape] = useState<CleanedLandscape[]>([]);
-  const [, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const landscapeFormResetRef = useRef<LandscapeFormResetHandle>(null);
 
+  // State is only set in promise callbacks, so this can be called from an effect
+  const loadLandscape = () =>
+    apiClient
+      .getLandscape()
+      .then(setLandscape)
+      .catch((err: any) => setError(err.message || 'Failed to load landscape'));
+
   useEffect(() => {
     loadLandscape();
   }, []);
-
-  const loadLandscape = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await apiClient.getLandscape();
-      setLandscape(data);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load landscape');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleLandscapeGenerated = (newLandscape: CleanedLandscape[]) => {
     setLandscape(newLandscape);
