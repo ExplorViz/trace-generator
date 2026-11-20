@@ -110,7 +110,6 @@ export default tseslint.config(
       '.eslintrc.js',
       '.prettierrc.js',
       'eslint.config.js',
-      'tailwind.config.js',
       'scripts/**/*.{js,mjs}',
       '.husky/**/*',
     ],
