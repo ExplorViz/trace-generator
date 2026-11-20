@@ -5,7 +5,6 @@ import { PackageNode } from './PackageNode';
 import { TreeNode } from './TreeNode';
 import { TreeToggle } from './TreeToggle';
 import { AppNodeProps, NodeId } from './types';
-import { generateNodeId } from './utils';
 
 export function AppNode({
   app,
@@ -45,7 +44,7 @@ export function AppNode({
     try {
       const dragData = JSON.parse(data);
       if (dragData.type === 'package') {
-        handlers.movePackage(dragData.appIdx, dragData.packageName, appIdx, null);
+        handlers.movePackage(dragData.appIdx, dragData.path, appIdx, null);
       }
     } catch {
       handlers.onError('Failed to process drop operation');
@@ -103,11 +102,13 @@ export function AppNode({
       </TreeNode>
       {hasChildren && isExpanded && (
         <div className="ml-5">
-          {app.rootPackages.map((rootPkg) => (
+          {app.rootPackages.map((rootPkg, rootIdx) => (
             <PackageNode
-              key={generateNodeId('pkg', appIdx, rootPkg.name.replace(/\./g, '_'))}
+              key={`${rootIdx}-${rootPkg.name}`}
               pkg={rootPkg}
               appIdx={appIdx}
+              path={[rootIdx]}
+              namePath={[rootPkg.name]}
               depth={0}
               expandedNodes={expandedNodes}
               handlers={handlers}

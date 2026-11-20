@@ -24,7 +24,8 @@ export interface FakePackage {
 export interface FakeApp {
   name: string;
   rootPackages: Array<FakePackage>;
-  entryPoint: FakeClass;
+  /** Class at which traces start. Undefined if the app contains no classes */
+  entryPoint: FakeClass | undefined;
   classes: Array<FakeClass>;
   packages: Array<FakePackage>;
   methods: Array<string>;

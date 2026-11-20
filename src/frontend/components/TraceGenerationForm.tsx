@@ -41,7 +41,8 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
   const [loading, setLoading] = useState(false);
   const [isRepeating, setIsRepeating] = useState(false);
   const [intervalMs, setIntervalMs] = useState(1000);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const updateValue = <K extends keyof typeof formData>(field: K, value: (typeof formData)[K]) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -113,17 +114,25 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
     }
   };
 
+  // Always holds the latest sendTrace, so repeated sends pick up form changes made while repeating
+  const sendTraceRef = useRef(sendTrace);
+  sendTraceRef.current = sendTrace;
+
   const startRepeating = () => {
-    if (intervalMs < 100) {
+    // The start button is not a submit button, so run the form's validation explicitly
+    if (formRef.current && !formRef.current.reportValidity()) {
+      return;
+    }
+    if (!Number.isInteger(intervalMs) || intervalMs < 100) {
       onError('Interval must be at least 100ms');
       return;
     }
     setIsRepeating(true);
     // Send immediately
-    sendTrace();
+    sendTraceRef.current();
     // Then set up interval
     intervalRef.current = setInterval(() => {
-      sendTrace();
+      sendTraceRef.current();
     }, intervalMs);
   };
 
@@ -148,7 +157,7 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6">
       {/* OpenTelemetry Collector Settings */}
       <div>
         <h3 className="text-xl font-bold text-primary mb-4">OpenTelemetry Collector Settings</h3>
@@ -186,11 +195,11 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
             </label>
             <input
               type="number"
-              min="0"
+              min="1"
               max="65535"
               step="1"
               value={formData.targetPort}
-              onChange={(e) => updateValue('targetPort', parseInt(e.target.value))}
+              onChange={(e) => handleInputChange('targetPort', e.target.value)}
               required
               className="material-input w-full"
             />
@@ -265,13 +274,15 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
                 <span className="info-icon">
                   <Info className="w-4 h-4" />
                 </span>
-                <span className="tooltip w-64">Maximum nesting depth of method calls</span>
+                <span className="tooltip w-64">
+                  Maximum nesting depth of method calls, including the entry call (minimum 2)
+                </span>
               </div>
             </label>
             <div className="range-slider-container">
               <input
                 type="range"
-                min="1"
+                min="2"
                 max="100"
                 value={Math.min(formData.maxCallDepth, 100)}
                 onChange={(e) => updateValue('maxCallDepth', parseInt(e.target.value))}
@@ -281,7 +292,7 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
                 value={formData.maxCallDepth}
                 onChange={(e) => handleInputChange('maxCallDepth', e.target.value)}
                 className="material-input text-center"
-                min="1"
+                min="2"
               />
             </div>
           </div>
@@ -474,8 +485,9 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
                 type="number"
                 value={intervalMs}
                 onChange={(e) => {
+                  // Accept intermediate values while typing; the minimum is enforced when starting
                   const value = parseInt(e.target.value, 10);
-                  if (!isNaN(value) && value >= 100) {
+                  if (!isNaN(value)) {
                     setIntervalMs(value);
                   }
                 }}

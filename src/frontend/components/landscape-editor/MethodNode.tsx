@@ -3,13 +3,10 @@ import React from 'react';
 import { ActionButtons } from './ActionButtons';
 import { MethodNodeProps } from './types';
 
-export function MethodNode({ method, appIdx, className, handlers }: MethodNodeProps) {
+export function MethodNode({ method, appIdx, packagePath, classIdx, methodIdx, handlers }: MethodNodeProps) {
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData(
-      'text/plain',
-      JSON.stringify({ type: 'method', appIdx, className, methodName: method })
-    );
+    e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'method', appIdx, packagePath, classIdx, methodIdx }));
     e.stopPropagation();
   };
 
@@ -18,7 +15,7 @@ export function MethodNode({ method, appIdx, className, handlers }: MethodNodePr
       icon: Pencil,
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        handlers.renameMethod(appIdx, className, method);
+        handlers.renameMethod(appIdx, packagePath, classIdx, methodIdx);
       },
       title: 'Rename',
       variant: 'edit' as const,
@@ -27,7 +24,7 @@ export function MethodNode({ method, appIdx, className, handlers }: MethodNodePr
       icon: Trash2,
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        handlers.deleteMethod(appIdx, className, method);
+        handlers.deleteMethod(appIdx, packagePath, classIdx, methodIdx);
       },
       title: 'Delete',
       variant: 'delete' as const,
@@ -35,11 +32,7 @@ export function MethodNode({ method, appIdx, className, handlers }: MethodNodePr
   ];
 
   return (
-    <div
-      className="tree-node method group cursor-move"
-      draggable={true}
-      onDragStart={handleDragStart}
-    >
+    <div className="tree-node method group cursor-move" draggable={true} onDragStart={handleDragStart}>
       <span className="text-muted text-sm flex items-center gap-2 ml-8">
         <SquareFunction className="w-4 h-4" />
         {method}

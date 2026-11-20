@@ -5,17 +5,17 @@ import { ClassNode } from './ClassNode';
 import { TreeNode } from './TreeNode';
 import { TreeToggle } from './TreeToggle';
 import { PackageNodeProps } from './types';
-import { generateNodeId } from './utils';
+import { packageNodeId } from './utils';
 
-export function PackageNode({ pkg, appIdx, depth, expandedNodes, handlers }: PackageNodeProps) {
-  const pkgNodeId = generateNodeId('pkg', appIdx, pkg.name.replace(/\./g, '_'));
+export function PackageNode({ pkg, appIdx, path, namePath, depth, expandedNodes, handlers }: PackageNodeProps) {
+  const pkgNodeId = packageNodeId(appIdx, namePath);
   const hasChildren = pkg.subpackages.length > 0 || pkg.classes.length > 0;
   const isExpanded = expandedNodes.has(pkgNodeId);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'package', appIdx, packageName: pkg.name }));
+    e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'package', appIdx, path }));
     e.stopPropagation();
   };
 
@@ -44,10 +44,11 @@ export function PackageNode({ pkg, appIdx, depth, expandedNodes, handlers }: Pac
 
     try {
       const dragData = JSON.parse(data);
-      if (dragData.type === 'package' && dragData.packageName !== pkg.name) {
-        handlers.movePackage(dragData.appIdx, dragData.packageName, appIdx, pkg.name);
+      const isSelf = dragData.appIdx === appIdx && JSON.stringify(dragData.path) === JSON.stringify(path);
+      if (dragData.type === 'package' && !isSelf) {
+        handlers.movePackage(dragData.appIdx, dragData.path, appIdx, path);
       } else if (dragData.type === 'class') {
-        handlers.moveClass(dragData.appIdx, dragData.className, appIdx, pkg.name);
+        handlers.moveClass(dragData.appIdx, dragData.packagePath, dragData.classIdx, appIdx, path);
       }
     } catch (err) {
       console.error('Error processing drop data:', err);
@@ -60,7 +61,7 @@ export function PackageNode({ pkg, appIdx, depth, expandedNodes, handlers }: Pac
       icon: Plus,
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        handlers.addSubPackage(appIdx, pkg.name);
+        handlers.addSubPackage(appIdx, path);
       },
       title: 'Add Subpackage',
       variant: 'add-green' as const,
@@ -69,7 +70,7 @@ export function PackageNode({ pkg, appIdx, depth, expandedNodes, handlers }: Pac
       icon: FileCode,
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        handlers.addClass(appIdx, pkg.name);
+        handlers.addClass(appIdx, path);
       },
       title: 'Add Class',
       variant: 'add-green' as const,
@@ -78,7 +79,7 @@ export function PackageNode({ pkg, appIdx, depth, expandedNodes, handlers }: Pac
       icon: Pencil,
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        handlers.renamePackage(appIdx, pkg.name);
+        handlers.renamePackage(appIdx, path);
       },
       title: 'Rename',
       variant: 'edit' as const,
@@ -87,7 +88,7 @@ export function PackageNode({ pkg, appIdx, depth, expandedNodes, handlers }: Pac
       icon: Trash2,
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        handlers.deletePackage(appIdx, pkg.name);
+        handlers.deletePackage(appIdx, path);
       },
       title: 'Delete',
       variant: 'delete' as const,
@@ -115,19 +116,26 @@ export function PackageNode({ pkg, appIdx, depth, expandedNodes, handlers }: Pac
       </TreeNode>
       {hasChildren && isExpanded && (
         <div className="ml-5">
-          {pkg.classes.map((cls) => {
-            const clsNodeId = generateNodeId('cls', appIdx, cls.identifier.replace(/\./g, '_'));
-            return (
-              <ClassNode key={clsNodeId} cls={cls} appIdx={appIdx} expandedNodes={expandedNodes} handlers={handlers} />
-            );
-          })}
-          {pkg.subpackages.map((subPkg) => {
-            const subPkgNodeId = generateNodeId('pkg', appIdx, subPkg.name.replace(/\./g, '_'));
+          {pkg.classes.map((cls, classIdx) => (
+            <ClassNode
+              key={`${classIdx}-${cls.identifier}`}
+              cls={cls}
+              appIdx={appIdx}
+              packagePath={path}
+              packageNamePath={namePath}
+              classIdx={classIdx}
+              expandedNodes={expandedNodes}
+              handlers={handlers}
+            />
+          ))}
+          {pkg.subpackages.map((subPkg, subIdx) => {
             return (
               <PackageNode
-                key={subPkgNodeId}
+                key={`${subIdx}-${subPkg.name}`}
                 pkg={subPkg}
                 appIdx={appIdx}
+                path={[...path, subIdx]}
+                namePath={[...namePath, subPkg.name]}
                 depth={depth + 1}
                 expandedNodes={expandedNodes}
                 handlers={handlers}

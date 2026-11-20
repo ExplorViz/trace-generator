@@ -293,85 +293,72 @@ export enum CommunicationStyle {
 
 /**
  * A function type for class selection strategies used during trace generation.
+ * Returns undefined if no class can be selected (e.g. all candidates would cause a cyclic call).
  */
 type NextClassStrategy = (
-  apps: Array<FakeApp>,
   classes: Array<FakeClass>,
   previousClass: FakeClass,
-  visitedClasses: Set<FakeClass>,
+  activeClasses: Set<FakeClass>,
   allowCyclicCalls: boolean
-) => FakeClass;
+) => FakeClass | undefined;
 
-const strategyTrueRandom: NextClassStrategy = (apps, classes, previousClass, visitedClasses, allowCyclicCalls) => {
-  if (allowCyclicCalls) {
-    return faker.helpers.arrayElement(classes);
-  }
+function hasMethods(fakeClass: FakeClass): boolean {
+  return fakeClass.methods.length > 0;
+}
 
-  const remainingClasses = classes.filter((element) => {
-    return !visitedClasses.has(element);
-  });
+/**
+ * Pick a random class among the candidates, excluding classes on the call stack unless cyclic calls are allowed
+ */
+function pickClass(
+  candidates: Array<FakeClass>,
+  activeClasses: Set<FakeClass>,
+  allowCyclicCalls: boolean
+): FakeClass | undefined {
+  const eligible = allowCyclicCalls ? candidates : candidates.filter((c) => !activeClasses.has(c));
+  return eligible.length > 0 ? faker.helpers.arrayElement(eligible) : undefined;
+}
 
-  return faker.helpers.arrayElement(remainingClasses);
+const strategyTrueRandom: NextClassStrategy = (classes, previousClass, activeClasses, allowCyclicCalls) => {
+  return pickClass(classes, activeClasses, allowCyclicCalls);
 };
 
-const strategyCohesive: NextClassStrategy = (apps, classes, previousClass, visitedClasses, allowCyclicCalls) => {
+const strategyCohesive: NextClassStrategy = (classes, previousClass, activeClasses, allowCyclicCalls) => {
   if (previousClass.parent === undefined) {
-    return strategyTrueRandom(apps, classes, previousClass, visitedClasses, allowCyclicCalls);
+    return strategyTrueRandom(classes, previousClass, activeClasses, allowCyclicCalls);
   }
 
-  if (previousClass.linkedClass !== undefined) {
-    return previousClass.linkedClass;
+  const linkedClass = previousClass.linkedClass;
+  if (linkedClass !== undefined && (allowCyclicCalls || !activeClasses.has(linkedClass))) {
+    return linkedClass;
   }
 
-  const neighborClasses = getAllChildClasses(previousClass.parent);
-  if (allowCyclicCalls) {
-    return faker.helpers.arrayElement(neighborClasses);
-  }
-
-  return faker.helpers.arrayElement(
-    neighborClasses.filter((element) => {
-      return !visitedClasses.has(element);
-    })
-  );
+  const neighborClasses = getAllChildClasses(previousClass.parent).filter(hasMethods);
+  return pickClass(neighborClasses, activeClasses, allowCyclicCalls);
 };
 
-const strategyRandomExit: NextClassStrategy = (apps, classes, previousClass, visitedClasses, allowCyclicCalls) => {
+const strategyRandomExit: NextClassStrategy = (classes, previousClass, activeClasses, allowCyclicCalls) => {
   const EXIT_CHANCE = 5;
 
   if (previousClass.parent === undefined) {
-    return strategyTrueRandom(apps, classes, previousClass, visitedClasses, allowCyclicCalls);
+    return strategyTrueRandom(classes, previousClass, activeClasses, allowCyclicCalls);
   }
 
-  const neighborClasses = getAllChildClasses(previousClass.parent);
+  const neighborClasses = getAllChildClasses(previousClass.parent).filter(hasMethods);
 
   if (faker.number.int({ min: 1, max: EXIT_CHANCE }) !== 1) {
-    // Stay inside package case
-
-    if (allowCyclicCalls) {
-      return faker.helpers.arrayElement(neighborClasses);
+    // Stay inside package case. If no neighbor is eligible, proceed to the exit case
+    const neighbor = pickClass(neighborClasses, activeClasses, allowCyclicCalls);
+    if (neighbor !== undefined) {
+      return neighbor;
     }
-
-    const unvisitedNeighborClasses = neighborClasses.filter((classModel) => !visitedClasses.has(classModel));
-
-    // If there are unvisited neighbors left, choose one at random
-
-    if (unvisitedNeighborClasses.length !== 0) {
-      return faker.helpers.arrayElement(unvisitedNeighborClasses);
-    }
-
-    // ... otherwise, proceed to exit case anyways to avoid cyclic calls
   }
 
-  // Exit package case
-
-  if (allowCyclicCalls) {
-    const outsiderClasses = classes.filter((classModel) => !neighborClasses.includes(classModel));
-    return faker.helpers.arrayElement(outsiderClasses);
-  }
-  const outsiderClasses = classes.filter(
-    (classModel) => !neighborClasses.includes(classModel) && !visitedClasses.has(classModel)
+  // Exit package case. If there is no class outside the package, stay inside after all
+  const outsiderClasses = classes.filter((classModel) => !neighborClasses.includes(classModel));
+  return (
+    pickClass(outsiderClasses, activeClasses, allowCyclicCalls) ??
+    pickClass(neighborClasses, activeClasses, allowCyclicCalls)
   );
-  return faker.helpers.arrayElement(outsiderClasses);
 };
 
 const nextClassStrats: Record<CommunicationStyle, NextClassStrategy> = {
@@ -394,8 +381,9 @@ export interface TraceGenerationParameters {
    */
   callCount: number;
   /**
-   * This sets a limit to how high the method call stack can grow.
-   * Must be greater than 0
+   * This sets a limit to how high the method call stack (including the entry call) can grow.
+   * Must be greater than 0. Since every call is nested below the entry call, values below 2
+   * behave like 2 as soon as the trace contains more than one call.
    */
   maxConnectionDepth: number;
   /**
@@ -431,10 +419,14 @@ export interface TraceGenerationParameters {
  * @param apps The app structure for which to place interface classes
  */
 function placeInterfaceClasses(apps: Array<FakeApp>) {
+  // Remove links placed by previous trace generations, so they don't accumulate
+  apps.forEach((app) => app.classes.forEach((cls) => delete cls.linkedClass));
+
   const packages = apps
     .map((app) => app.packages)
     .reduce((acc, val) => acc.concat(val), [])
-    .filter((pkg) => pkg.classes.length > 0);
+    .map((pkg) => pkg.classes.filter(hasMethods))
+    .filter((pkgClasses) => pkgClasses.length > 0);
 
   if (packages.length === 0) {
     console.debug('INFO: Apps contain no packages, cannot place interfaces');
@@ -442,8 +434,8 @@ function placeInterfaceClasses(apps: Array<FakeApp>) {
   }
 
   for (let i = 0; i < packages.length; i++) {
-    const selectedClass = faker.helpers.arrayElement(packages[i].classes);
-    const linkedClass = faker.helpers.arrayElement(packages[(i + 1) % packages.length].classes);
+    const selectedClass = faker.helpers.arrayElement(packages[i]);
+    const linkedClass = faker.helpers.arrayElement(packages[(i + 1) % packages.length]);
     selectedClass.linkedClass = linkedClass;
   }
 }
@@ -471,16 +463,26 @@ export function generateFakeTrace(apps: Array<FakeApp>, params: TraceGenerationP
     throw new RangeError('Must provide at least 1 app to generate a trace for');
   }
 
-  if (params.duration < 1) {
+  if (!Number.isFinite(params.duration) || params.duration < 1) {
     throw new RangeError('Duration may not be less than 1');
   }
 
-  if (params.callCount < 1) {
+  if (!Number.isInteger(params.callCount) || params.callCount < 1) {
     throw new RangeError('Trace must have at least one method call');
   }
 
-  if (params.maxConnectionDepth < 1) {
+  if (!Number.isInteger(params.maxConnectionDepth) || params.maxConnectionDepth < 1) {
     throw new RangeError('Max Connection Depth may not be less than 1');
+  }
+
+  // Only classes with at least one method can be called
+  const classes: Array<FakeClass> = apps
+    .map((app) => app.classes)
+    .reduce((allClasses, appClasses) => allClasses.concat(appClasses), [])
+    .filter(hasMethods);
+
+  if (classes.length === 0) {
+    throw new RangeError('Landscape must contain at least one method');
   }
 
   if (params.seed !== undefined) {
@@ -493,9 +495,9 @@ export function generateFakeTrace(apps: Array<FakeApp>, params: TraceGenerationP
     placeInterfaceClasses(apps);
   }
 
-  const startingApp = apps[0];
-  let timePassed = 0;
-  const entryPoint = startingApp.entryPoint;
+  // Start at the entry point of the first app that has a callable one, otherwise at any callable class
+  const entryPoint =
+    apps.map((app) => app.entryPoint).find((cls) => cls !== undefined && hasMethods(cls)) ?? classes[0];
   const entryMethod = faker.helpers.arrayElement(entryPoint.methods);
   const entryPointFqn = getClassFqn(entryPoint);
 
@@ -509,23 +511,14 @@ export function generateFakeTrace(apps: Array<FakeApp>, params: TraceGenerationP
 
   const entrySpan: FakeSpan = {
     name: `${entryPointFqn}.${entryMethod}`,
-    service: startingApp.name,
+    service: entryPoint.parentAppName,
     relativeStartTime: 0,
     relativeEndTime: params.duration,
     attributes: { ...spanAttrs },
     children: [],
   };
 
-  const resultTrace: FakeTrace = [];
   const classStack: Array<[FakeClass, FakeSpan]> = [[entryPoint, entrySpan]];
-
-  const classes: Array<FakeClass> = apps
-    .map((app) => app.classes)
-    .reduce((allClasses, appClasses) => {
-      return allClasses.concat(appClasses);
-    }, []);
-  const visitedClasses: Set<FakeClass> = new Set([entryPoint]);
-  let previousClass: FakeClass = entryPoint;
   let generatedSpanCount: number = 1; // Count entrySpan as first generated span
 
   // Collect all methods for visitAllMethods feature
@@ -541,139 +534,95 @@ export function generateFakeTrace(apps: Array<FakeApp>, params: TraceGenerationP
   });
   const visitedMethods: Set<MethodReference> = new Set();
 
-  // Mark entry method as visited
-  const entryMethodRef = allMethods.find((m) => m.class === entryPoint && m.method === entryMethod);
-  if (entryMethodRef) {
-    visitedMethods.add(entryMethodRef);
-  }
+  const markMethodVisited = (cls: FakeClass, method: string) => {
+    const methodRef = allMethods.find((m) => m.class === cls && m.method === method && !visitedMethods.has(m));
+    if (methodRef) {
+      visitedMethods.add(methodRef);
+    }
+  };
+  markMethodVisited(entryPoint, entryMethod);
 
   // Adjust callCount if visitAllMethods is enabled and we need more calls
   const effectiveCallCount = params.visitAllMethods ? Math.max(params.callCount, allMethods.length) : params.callCount;
 
-  // Calculate call interval based on effective call count
+  // Calls are distributed equally within the trace duration; the entry span starts at 0
   const callInterval = params.duration / effectiveCallCount;
+  let timePassed = callInterval;
+
+  const popStack = () => {
+    const head = classStack.pop() as [FakeClass, FakeSpan];
+    head[1].relativeEndTime = timePassed;
+    classStack[classStack.length - 1][1].children.push(head[1]);
+  };
+
+  // The entry call always remains on the stack, so a depth of at least 2 is required to make further calls
+  const maxStackSize = Math.max(params.maxConnectionDepth, 2);
 
   while (generatedSpanCount < effectiveCallCount) {
-    // Select next class for method call
+    // Randomly return from calls for more dynamic behavior, making room for the next call if needed
+    while (classStack.length > 1 && (classStack.length >= maxStackSize || faker.number.int({ min: 0, max: 1 }) === 1)) {
+      popStack();
+    }
 
-    let nextClass: FakeClass;
-    let nextMethod: string;
+    const previousClass = classStack[classStack.length - 1][0];
+    const activeClasses = new Set(classStack.map(([cls]) => cls));
 
-    // If visitAllMethods is enabled and there are unvisited methods, prioritize them
-    if (params.visitAllMethods && visitedMethods.size < allMethods.length) {
-      const unvisitedMethods = allMethods.filter((m) => !visitedMethods.has(m));
-      if (unvisitedMethods.length > 0) {
-        // Select a random unvisited method
-        const methodRef = faker.helpers.arrayElement(unvisitedMethods);
-        nextClass = methodRef.class;
-        nextMethod = methodRef.method;
-        visitedMethods.add(methodRef);
-        // Also mark the class as visited for communication style tracking
-        visitedClasses.add(nextClass);
-      } else {
-        // All methods visited, continue with normal selection
-        try {
-          nextClass = nextClassStrats[params.communicationStyle](
-            apps,
-            classes,
-            previousClass,
-            visitedClasses,
-            params.allowCyclicCalls
-          );
-          nextMethod = faker.helpers.arrayElement(nextClass.methods);
-        } catch {
-          // Next class couldn't be determined, meaning there are no unvisited classes left
-          if (classStack.length > 1) {
-            const head = classStack.pop() as [FakeClass, FakeSpan];
-            head[1].relativeEndTime = timePassed;
-            visitedClasses.delete(head[0]);
-            classStack[classStack.length - 1][1].children.push(head[1]);
-            previousClass = classStack[classStack.length - 1][0];
-          } else {
-            // Cannot reduce stack further, break out of the loop
-            break;
-          }
+    // Select next class and method. If visitAllMethods is enabled, prioritize unvisited methods
+    let next: MethodReference | undefined;
+    const unvisitedMethods = params.visitAllMethods ? allMethods.filter((m) => !visitedMethods.has(m)) : [];
+    const eligibleUnvisited = params.allowCyclicCalls
+      ? unvisitedMethods
+      : unvisitedMethods.filter((m) => !activeClasses.has(m.class));
+
+    if (eligibleUnvisited.length > 0) {
+      next = faker.helpers.arrayElement(eligibleUnvisited);
+    } else if (unvisitedMethods.length > 0 && classStack.length > 1) {
+      // Remaining unvisited methods belong to classes on the stack; return from a call to free them up
+      popStack();
+      continue;
+    } else {
+      const nextClass = nextClassStrats[params.communicationStyle](
+        classes,
+        previousClass,
+        activeClasses,
+        params.allowCyclicCalls
+      );
+      if (nextClass === undefined) {
+        // No class can be called without a cyclic call, so return from the current call
+        if (classStack.length > 1) {
+          popStack();
           continue;
         }
+        // Cannot reduce stack further, stop generating calls
+        break;
       }
-    } else {
-      // Normal selection mode
-      try {
-        nextClass = nextClassStrats[params.communicationStyle](
-          apps,
-          classes,
-          previousClass,
-          visitedClasses,
-          params.allowCyclicCalls
-        );
-      } catch {
-        // Next class couldn't be determined, meaning there are no unvisited classes left
-        if (classStack.length > 1) {
-          const head = classStack.pop() as [FakeClass, FakeSpan];
-          head[1].relativeEndTime = timePassed;
-          visitedClasses.delete(head[0]);
-          classStack[classStack.length - 1][1].children.push(head[1]);
-          previousClass = classStack[classStack.length - 1][0];
-        } else {
-          // Cannot reduce stack further, break out of the loop
-          break;
-        }
-        continue;
-      }
-      nextMethod = faker.helpers.arrayElement(nextClass.methods);
-
-      // Track visited method if visitAllMethods is enabled
-      if (params.visitAllMethods) {
-        const methodRef = allMethods.find((m) => m.class === nextClass && m.method === nextMethod);
-        if (methodRef) {
-          visitedMethods.add(methodRef);
-        }
-      }
+      next = { class: nextClass, method: faker.helpers.arrayElement(nextClass.methods) };
     }
-    const classFqn = getClassFqn(nextClass);
-    spanAttrs[ATTR_CODE_FUNCTION_NAME] = classFqn + '.' + nextMethod;
+
+    markMethodVisited(next.class, next.method);
+
+    const classFqn = getClassFqn(next.class);
+    spanAttrs[ATTR_CODE_FUNCTION_NAME] = classFqn + '.' + next.method;
     const nextSpan: FakeSpan = {
-      name: `${classFqn}.${nextMethod}`,
-      service: nextClass.parentAppName,
+      name: `${classFqn}.${next.method}`,
+      service: next.class.parentAppName,
       relativeStartTime: timePassed,
       relativeEndTime: -1,
       attributes: { ...spanAttrs },
       children: [],
     };
 
-    visitedClasses.add(nextClass);
-    previousClass = nextClass;
-
-    // Randomly remove calls from the stack for more dynamic behavior
-    // Ensure we maintain at least 1 item and respect maxConnectionDepth after the push
-    while (
-      classStack.length > 1 &&
-      (classStack.length >= params.maxConnectionDepth || faker.number.int({ min: 0, max: 1 }) === 1)
-    ) {
-      const head = classStack.pop() as [FakeClass, FakeSpan];
-      head[1].relativeEndTime = timePassed;
-      visitedClasses.delete(head[0]);
-      classStack[classStack.length - 1][1].children.push(head[1]);
-      previousClass = classStack[classStack.length - 1][0];
-    }
-    classStack.push([nextClass, nextSpan]);
+    classStack.push([next.class, nextSpan]);
 
     timePassed += callInterval;
     generatedSpanCount++;
   }
 
-  // Clear remaining stack
-
-  while (classStack.length > 0) {
-    const head = classStack.pop() as [FakeClass, FakeSpan];
-    head[1].relativeEndTime = timePassed;
-    if (classStack.length === 0) {
-      resultTrace.push(head[1]);
-      break;
-    } else {
-      classStack[classStack.length - 1][1].children.push(head[1]);
-    }
+  // Clear remaining stack, all remaining calls end with the trace
+  timePassed = params.duration;
+  while (classStack.length > 1) {
+    popStack();
   }
 
-  return resultTrace;
+  return [entrySpan];
 }

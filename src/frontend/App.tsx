@@ -40,8 +40,14 @@ function App() {
 
   const handleLandscapeUpdated = async (updatedLandscape: CleanedLandscape[]) => {
     setLandscape(updatedLandscape);
-    await apiClient.updateLandscape(updatedLandscape);
-    setError(null);
+    try {
+      await apiClient.updateLandscape(updatedLandscape);
+      setError(null);
+    } catch (err: any) {
+      handleError(err.message || 'Failed to update landscape');
+      // The server rejected the edit and kept its landscape, so show that one again
+      await loadLandscape();
+    }
   };
 
   const handleError = (error: string) => {

@@ -91,7 +91,7 @@ describe('TraceService', () => {
   });
 
   describe('generateAndExportTrace', () => {
-    it('should generate and export trace with valid parameters', () => {
+    it('should generate and export trace with valid parameters', async () => {
       const request: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -104,12 +104,12 @@ describe('TraceService', () => {
         customAttributes: {},
       };
 
-      expect(() => traceService.generateAndExportTrace(request)).not.toThrow();
+      await expect(traceService.generateAndExportTrace(request)).resolves.toBeUndefined();
       expect(traceExporter.setUrl).toHaveBeenCalledWith('localhost', 4317);
       expect(traceExporter.writeTrace).toHaveBeenCalled();
     });
 
-    it('should throw error when no landscape exists', () => {
+    it('should throw error when no landscape exists', async () => {
       const emptyStore = new LandscapeStore();
       const service = new TraceService(emptyStore, traceExporter);
 
@@ -124,10 +124,10 @@ describe('TraceService', () => {
         customAttributes: {},
       };
 
-      expect(() => service.generateAndExportTrace(request)).toThrow('No landscape available');
+      await expect(service.generateAndExportTrace(request)).rejects.toThrow('No landscape available');
     });
 
-    it('should throw error for invalid duration', () => {
+    it('should throw error for invalid duration', async () => {
       const request: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -139,10 +139,10 @@ describe('TraceService', () => {
         customAttributes: {},
       };
 
-      expect(() => traceService.generateAndExportTrace(request)).toThrow('Invalid duration');
+      await expect(traceService.generateAndExportTrace(request)).rejects.toThrow('Invalid duration');
     });
 
-    it('should throw error for invalid callCount', () => {
+    it('should throw error for invalid callCount', async () => {
       const request: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -154,10 +154,10 @@ describe('TraceService', () => {
         customAttributes: {},
       };
 
-      expect(() => traceService.generateAndExportTrace(request)).toThrow('Invalid callCount');
+      await expect(traceService.generateAndExportTrace(request)).rejects.toThrow('Invalid callCount');
     });
 
-    it('should throw error for invalid maxCallDepth', () => {
+    it('should throw error for invalid maxCallDepth', async () => {
       const request: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -169,10 +169,10 @@ describe('TraceService', () => {
         customAttributes: {},
       };
 
-      expect(() => traceService.generateAndExportTrace(request)).toThrow('Invalid maxConnectionDepth');
+      await expect(traceService.generateAndExportTrace(request)).rejects.toThrow('Invalid maxConnectionDepth');
     });
 
-    it('should throw error for unknown communication style', () => {
+    it('should throw error for unknown communication style', async () => {
       const request: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -184,10 +184,10 @@ describe('TraceService', () => {
         customAttributes: {},
       };
 
-      expect(() => traceService.generateAndExportTrace(request)).toThrow('Unknown communication style');
+      await expect(traceService.generateAndExportTrace(request)).rejects.toThrow('Unknown communication style');
     });
 
-    it('should include custom attributes', () => {
+    it('should include custom attributes', async () => {
       const request: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -202,10 +202,10 @@ describe('TraceService', () => {
         },
       };
 
-      expect(() => traceService.generateAndExportTrace(request)).not.toThrow();
+      await expect(traceService.generateAndExportTrace(request)).resolves.toBeUndefined();
     });
 
-    it('should handle visitAllMethods flag', () => {
+    it('should handle visitAllMethods flag', async () => {
       const request: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -218,7 +218,7 @@ describe('TraceService', () => {
         customAttributes: {},
       };
 
-      expect(() => traceService.generateAndExportTrace(request)).not.toThrow();
+      await expect(traceService.generateAndExportTrace(request)).resolves.toBeUndefined();
     });
   });
 

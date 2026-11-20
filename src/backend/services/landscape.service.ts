@@ -41,53 +41,46 @@ export class LandscapeService {
    * Update the landscape
    */
   updateLandscape(landscapeData: any): CleanedLandscape[] {
-    // Check if this is a structure landscape format
-    if (isStructureLandscape(landscapeData)) {
-      // Convert structure format to regular format
-      const convertedLandscape = convertStructureLandscapeToRegular(landscapeData);
-      const landscape = reconstructParentReferences(convertedLandscape);
-      this.landscapeStore.setLandscape(landscape);
-      return cleanLandscapeForSerialization(landscape);
-    }
-
-    // Regular landscape format (array of CleanedLandscape)
-    if (!Array.isArray(landscapeData)) {
+    // Convert structure landscape format to regular format (array of CleanedLandscape), if applicable
+    const regularData = isStructureLandscape(landscapeData)
+      ? convertStructureLandscapeToRegular(landscapeData)
+      : landscapeData;
+    if (!Array.isArray(regularData)) {
       throw new Error('Landscape must be an array or structure landscape format');
     }
-    const landscape = reconstructParentReferences(landscapeData);
+
+    // Serialize before storing, so that an invalid landscape is rejected without replacing the current one
+    const landscape = reconstructParentReferences(regularData);
+    const cleaned = cleanLandscapeForSerialization(landscape);
     this.landscapeStore.setLandscape(landscape);
-    return cleanLandscapeForSerialization(landscape);
+    return cleaned;
   }
 
   /**
    * Validate landscape generation parameters
    */
   private validateGenerationParameters(params: AppGenerationParameters): void {
-    if (params.appCount < 1) {
-      throw new Error('Invalid appCount: must be >= 1');
-    }
-    if (params.packageDepth < 0) {
-      throw new Error('Invalid packageDepth: must be >= 0');
-    }
-    if (params.minClassCount < 1) {
-      throw new Error('Invalid minClassCount: must be >= 1');
-    }
-    if (params.maxClassCount < 1) {
-      throw new Error('Invalid maxClassCount: must be >= 1');
+    // Number.isInteger / Number.isFinite also reject NaN, which results from unparseable input
+    const integerMinimums: Array<[keyof AppGenerationParameters, number]> = [
+      ['appCount', 1],
+      ['packageDepth', 0],
+      ['minClassCount', 1],
+      ['maxClassCount', 1],
+      ['minMethodCount', 1],
+      ['maxMethodCount', 1],
+    ];
+    for (const [key, min] of integerMinimums) {
+      if (!Number.isInteger(params[key]) || (params[key] as number) < min) {
+        throw new Error(`Invalid ${key}: must be an integer >= ${min}`);
+      }
     }
     if (params.maxClassCount < params.minClassCount) {
       throw new Error('maxClassCount must be >= minClassCount');
     }
-    if (params.minMethodCount < 1) {
-      throw new Error('Invalid minMethodCount: must be >= 1');
-    }
-    if (params.maxMethodCount < 1) {
-      throw new Error('Invalid maxMethodCount: must be >= 1');
-    }
     if (params.maxMethodCount < params.minMethodCount) {
       throw new Error('maxMethodCount must be >= minMethodCount');
     }
-    if (params.balance < 0 || params.balance > 1) {
+    if (!Number.isFinite(params.balance) || params.balance < 0 || params.balance > 1) {
       throw new Error('balance must be between 0 and 1');
     }
   }

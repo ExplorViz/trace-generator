@@ -4,8 +4,8 @@ import { apiClient } from '../api/client';
 import { convertStructureLandscapeToRegular, isStructureLandscape } from '../utils/structure-landscape';
 import { AppNode } from './landscape-editor/AppNode';
 import { LandscapeToolbar } from './landscape-editor/LandscapeToolbar';
-import { LandscapeEditorHandlers, NodeId } from './landscape-editor/types';
-import { generateNodeId } from './landscape-editor/utils';
+import { LandscapeEditorHandlers, NodeId, PackagePath } from './landscape-editor/types';
+import { classNodeId, generateNodeId, packageNodeId, syncAppLists } from './landscape-editor/utils';
 
 interface LandscapeEditorProps {
   landscape: CleanedLandscape[];
@@ -78,15 +78,15 @@ export function LandscapeEditor({ landscape, onLandscapeUpdated, onError }: Land
     const allNodes = new Set<NodeId>();
     localLandscape.forEach((app, appIdx) => {
       allNodes.add(generateNodeId('app', appIdx));
-      const collectNodes = (pkg: CleanedPackage) => {
-        allNodes.add(generateNodeId('pkg', appIdx, pkg.name.replace(/\./g, '_')));
-        pkg.subpackages.forEach((subPkg) => collectNodes(subPkg));
+      const collectNodes = (pkg: CleanedPackage, namePath: string[]) => {
+        allNodes.add(packageNodeId(appIdx, namePath));
+        pkg.subpackages.forEach((subPkg) => collectNodes(subPkg, [...namePath, subPkg.name]));
         pkg.classes.forEach((cls) => {
-          allNodes.add(generateNodeId('cls', appIdx, cls.identifier.replace(/\./g, '_')));
+          allNodes.add(classNodeId(appIdx, namePath, cls.identifier));
         });
       };
       app.rootPackages.forEach((rootPkg) => {
-        collectNodes(rootPkg);
+        collectNodes(rootPkg, [rootPkg.name]);
       });
     });
     setExpandedNodes(allNodes);
@@ -153,39 +153,6 @@ export function LandscapeEditor({ landscape, onLandscapeUpdated, onError }: Land
     event.target.value = '';
   };
 
-  const findPackage = (app: CleanedLandscape, packageName: string): CleanedPackage | null => {
-    const search = (pkg: CleanedPackage): CleanedPackage | null => {
-      if (pkg.name === packageName) return pkg;
-      for (const subPkg of pkg.subpackages) {
-        const found = search(subPkg);
-        if (found) return found;
-      }
-      return null;
-    };
-    for (const rootPkg of app.rootPackages) {
-      const found = search(rootPkg);
-      if (found) return found;
-    }
-    return null;
-  };
-
-  const findClass = (app: CleanedLandscape, className: string): CleanedClass | null => {
-    const search = (pkg: CleanedPackage): CleanedClass | null => {
-      const cls = pkg.classes.find((c) => c.identifier === className);
-      if (cls) return cls;
-      for (const subPkg of pkg.subpackages) {
-        const found = search(subPkg);
-        if (found) return found;
-      }
-      return null;
-    };
-    for (const rootPkg of app.rootPackages) {
-      const found = search(rootPkg);
-      if (found) return found;
-    }
-    return null;
-  };
-
   /**
    * Helper function to create or find a package hierarchy from a dot-separated package name.
    * Returns the deepest package and all newly created packages.
@@ -235,280 +202,128 @@ export function LandscapeEditor({ landscape, onLandscapeUpdated, onError }: Land
     setLocalLandscape(updated);
     onLandscapeUpdated(updated);
   };
+  /**
+   * Resolve a package by its index path (root package index, then subpackage indices).
+   * Index paths are used instead of names so that packages, classes and methods that
+   * share a name with another entity are still addressed unambiguously.
+   */
+  const getPackageAt = (app: CleanedLandscape, path: PackagePath): CleanedPackage | null => {
+    let packages = app.rootPackages;
+    let pkg: CleanedPackage | null = null;
+    for (const idx of path) {
+      pkg = packages[idx] ?? null;
+      if (!pkg) return null;
+      packages = pkg.subpackages;
+    }
+    return pkg;
+  };
+
+  /**
+   * Apply a mutation to deep copies of the given apps, re-derive their flat lists and
+   * publish the result. The mutation may return an error message to abort the edit.
+   */
+  const editApps = (appIdxs: number[], mutate: (apps: CleanedLandscape[]) => string | void) => {
+    const updated = [...localLandscape];
+    const uniqueIdxs = [...new Set(appIdxs)];
+    if (uniqueIdxs.some((idx) => updated[idx] === undefined)) {
+      onError('Invalid app index');
+      return;
+    }
+    const copies = uniqueIdxs.map((idx) => structuredClone(updated[idx]));
+    const error = mutate(appIdxs.map((idx) => copies[uniqueIdxs.indexOf(idx)]));
+    if (error) {
+      onError(error);
+      return;
+    }
+    uniqueIdxs.forEach((idx, i) => {
+      updated[idx] = syncAppLists(copies[i]);
+    });
+    updateLocalLandscape(updated);
+  };
+
+  const promptName = (message: string, defaultValue: string): string | null => {
+    const name = prompt(message, defaultValue);
+    return name && name.trim() !== '' ? name.trim() : null;
+  };
 
   const renameApp = (appIdx: number) => {
-    const app = localLandscape[appIdx];
-    const newName = prompt('Enter new app name:', app.name);
-    if (newName && newName.trim() !== '') {
-      const updated = [...localLandscape];
-      updated[appIdx] = { ...app, name: newName.trim() };
-      updateLocalLandscape(updated);
+    const newName = promptName('Enter new app name:', localLandscape[appIdx].name);
+    if (newName) {
+      editApps([appIdx], ([app]) => {
+        app.name = newName;
+      });
     }
   };
 
-  const renamePackage = (appIdx: number, packageName: string) => {
-    const app = localLandscape[appIdx];
-    const pkg = findPackage(app, packageName);
-    if (pkg) {
-      const newName = prompt('Enter new package name:', pkg.name);
-      if (newName && newName.trim() !== '') {
-        const updated = [...localLandscape];
-        const updatePkg = (p: CleanedPackage): CleanedPackage => {
-          if (p.name === packageName) {
-            return { ...p, name: newName.trim() };
-          }
-          return {
-            ...p,
-            subpackages: p.subpackages.map(updatePkg),
-          };
-        };
-        updated[appIdx] = {
-          ...app,
-          rootPackages: app.rootPackages.map(updatePkg),
-        };
-        updateLocalLandscape(updated);
-      }
+  const renamePackage = (appIdx: number, path: PackagePath) => {
+    const pkg = getPackageAt(localLandscape[appIdx], path);
+    const newName = pkg && promptName('Enter new package name:', pkg.name);
+    if (newName) {
+      editApps([appIdx], ([app]) => {
+        getPackageAt(app, path)!.name = newName;
+      });
     }
   };
 
-  const renameClass = (appIdx: number, className: string) => {
-    const app = localLandscape[appIdx];
-    const cls = findClass(app, className);
-    if (cls) {
-      const newName = prompt('Enter new class name:', cls.identifier);
-      if (newName && newName.trim() !== '') {
-        const updated = [...localLandscape];
-        const updateClass = (p: CleanedPackage): CleanedPackage => ({
-          ...p,
-          classes: p.classes.map((c) => (c.identifier === className ? { ...c, identifier: newName.trim() } : c)),
-          subpackages: p.subpackages.map(updateClass),
-        });
-        updated[appIdx] = {
-          ...app,
-          rootPackages: app.rootPackages.map(updateClass),
-          classes: app.classes.map((c) => (c.identifier === className ? { ...c, identifier: newName.trim() } : c)),
-        };
-        updateLocalLandscape(updated);
-      }
+  const renameClass = (appIdx: number, path: PackagePath, classIdx: number) => {
+    const cls = getPackageAt(localLandscape[appIdx], path)?.classes[classIdx];
+    const newName = cls && promptName('Enter new class name:', cls.identifier);
+    if (newName) {
+      editApps([appIdx], ([app]) => {
+        getPackageAt(app, path)!.classes[classIdx].identifier = newName;
+      });
     }
   };
 
-  const renameMethod = (appIdx: number, className: string, methodName: string) => {
-    const app = localLandscape[appIdx];
-    const cls = findClass(app, className);
-    if (cls) {
-      const method = cls.methods.find((m) => m === methodName);
-      if (method) {
-        const newName = prompt('Enter new method name:', method);
-        if (newName && newName.trim() !== '') {
-          const updated = [...localLandscape];
-          const updateMethod = (p: CleanedPackage): CleanedPackage => ({
-            ...p,
-            classes: p.classes.map((c) =>
-              c.identifier === className
-                ? {
-                    ...c,
-                    methods: c.methods.map((m) => (m === methodName ? newName.trim() : m)),
-                  }
-                : c
-            ),
-            subpackages: p.subpackages.map(updateMethod),
-          });
-          updated[appIdx] = {
-            ...app,
-            rootPackages: app.rootPackages.map(updateMethod),
-            classes: app.classes.map((c) =>
-              c.identifier === className
-                ? {
-                    ...c,
-                    methods: c.methods.map((m) => (m === methodName ? newName.trim() : m)),
-                  }
-                : c
-            ),
-          };
-          updateLocalLandscape(updated);
-        }
-      }
+  const renameMethod = (appIdx: number, path: PackagePath, classIdx: number, methodIdx: number) => {
+    const method = getPackageAt(localLandscape[appIdx], path)?.classes[classIdx]?.methods[methodIdx];
+    const newName = method !== undefined && promptName('Enter new method name:', method);
+    if (newName) {
+      editApps([appIdx], ([app]) => {
+        getPackageAt(app, path)!.classes[classIdx].methods[methodIdx] = newName;
+      });
     }
   };
 
   const addRootPackage = (appIdx: number) => {
-    const packageName = prompt('Enter root package name:', 'newpackage');
-    if (packageName && packageName.trim() !== '') {
-      const updated = [...localLandscape];
-      const app = updated[appIdx];
-      const packageNameParts = packageName.trim().split('.');
-
-      // Create a copy of rootPackages to avoid mutating the original
-      const rootPackagesCopy = [...app.rootPackages];
-
-      // Create or find the package hierarchy
-      const { allCreatedPackages } = createPackageHierarchy(rootPackagesCopy, packageNameParts);
-
-      updated[appIdx] = {
-        ...app,
-        rootPackages: rootPackagesCopy,
-        packages: [...app.packages, ...allCreatedPackages],
-      };
-      updateLocalLandscape(updated);
-    }
-  };
-
-  const addPackage = (appIdx: number) => {
-    const packageName = prompt('Enter package name:', 'newpackage');
-    if (packageName && packageName.trim() !== '') {
-      const trimmedName = packageName.trim();
-
-      // If the package name contains dots, treat it as a hierarchy and add as root package
-      if (trimmedName.includes('.')) {
-        const updated = [...localLandscape];
-        const app = updated[appIdx];
-        const packageNameParts = trimmedName.split('.');
-
-        // Create a copy of rootPackages to avoid mutating the original
-        const rootPackagesCopy = [...app.rootPackages];
-
-        // Create or find the package hierarchy
-        const { allCreatedPackages } = createPackageHierarchy(rootPackagesCopy, packageNameParts);
-
-        updated[appIdx] = {
-          ...app,
-          rootPackages: rootPackagesCopy,
-          packages: [...app.packages, ...allCreatedPackages],
-        };
-        updateLocalLandscape(updated);
-        return;
-      }
-
-      // For non-hierarchical names, use the existing behavior
-      const updated = [...localLandscape];
-      const app = updated[appIdx];
-      // Find the first root package to add subpackage to
-      if (app.rootPackages.length === 0) {
-        // If no root packages, create one first
-        addRootPackage(appIdx);
-        return;
-      }
-      let targetPkg = app.rootPackages[0];
-      if (targetPkg.subpackages.length > 0) {
-        targetPkg = targetPkg.subpackages[0];
-        if (targetPkg.subpackages.length > 0) {
-          targetPkg = targetPkg.subpackages[0];
-        }
-      }
-      const newPkg: CleanedPackage = {
-        name: trimmedName,
-        classes: [],
-        subpackages: [],
-      };
-      const updatePkg = (p: CleanedPackage): CleanedPackage => {
-        if (p.name === targetPkg.name) {
-          return { ...p, subpackages: [...p.subpackages, newPkg] };
-        }
-        return { ...p, subpackages: p.subpackages.map(updatePkg) };
-      };
-      updated[appIdx] = {
-        ...app,
-        rootPackages: app.rootPackages.map(updatePkg),
-        packages: [...app.packages, newPkg],
-      };
-      updateLocalLandscape(updated);
-    }
-  };
-
-  const addSubPackage = (appIdx: number, parentPackageName: string) => {
-    const packageName = prompt('Enter subpackage name:', 'newsubpackage');
-    if (packageName && packageName.trim() !== '') {
-      const updated = [...localLandscape];
-      const app = updated[appIdx];
-      const packageNameParts = packageName.trim().split('.');
-
-      // Find the parent package in the updated landscape
-      const findPkgInUpdated = (p: CleanedPackage): CleanedPackage | null => {
-        if (p.name === parentPackageName) return p;
-        for (const subPkg of p.subpackages) {
-          const found = findPkgInUpdated(subPkg);
-          if (found) return found;
-        }
-        return null;
-      };
-
-      let parentPkg: CleanedPackage | null = null;
-      for (const rootPkg of app.rootPackages) {
-        parentPkg = findPkgInUpdated(rootPkg);
-        if (parentPkg) break;
-      }
-
-      if (!parentPkg) {
-        onError(`Parent package "${parentPackageName}" not found`);
-        return;
-      }
-
-      // Create or find the package hierarchy under the parent
-      const { allCreatedPackages } = createPackageHierarchy(parentPkg.subpackages, packageNameParts);
-
-      // Update the parent package in the tree to ensure React detects the change
-      const updatePkg = (p: CleanedPackage): CleanedPackage => {
-        if (p.name === parentPackageName) {
-          return { ...p, subpackages: [...parentPkg!.subpackages] };
-        }
-        return { ...p, subpackages: p.subpackages.map(updatePkg) };
-      };
-
-      updated[appIdx] = {
-        ...app,
-        rootPackages: app.rootPackages.map(updatePkg),
-        packages: [...app.packages, ...allCreatedPackages],
-      };
-      updateLocalLandscape(updated);
-    }
-  };
-
-  const addClass = (appIdx: number, packageName: string) => {
-    const className = prompt('Enter class name:', 'NewClass');
-    if (className && className.trim() !== '') {
-      const updated = [...localLandscape];
-      const app = updated[appIdx];
-      const newClass: CleanedClass = {
-        identifier: className.trim(),
-        methods: [],
-        parentAppName: app.name,
-      };
-      const updatePkg = (p: CleanedPackage): CleanedPackage => {
-        if (p.name === packageName) {
-          return { ...p, classes: [...p.classes, newClass] };
-        }
-        return { ...p, subpackages: p.subpackages.map(updatePkg) };
-      };
-      updated[appIdx] = {
-        ...app,
-        rootPackages: app.rootPackages.map(updatePkg),
-        classes: [...app.classes, newClass],
-      };
-      updateLocalLandscape(updated);
-    }
-  };
-
-  const addMethod = (appIdx: number, className: string) => {
-    const methodName = prompt('Enter method name:', 'newMethod');
-    if (methodName && methodName.trim() !== '') {
-      const updated = [...localLandscape];
-      const app = updated[appIdx];
-      const newMethod = methodName.trim();
-      const updateMethod = (p: CleanedPackage): CleanedPackage => ({
-        ...p,
-        classes: p.classes.map((c) => (c.identifier === className ? { ...c, methods: [...c.methods, newMethod] } : c)),
-        subpackages: p.subpackages.map(updateMethod),
+    const packageName = promptName('Enter root package name:', 'newpackage');
+    if (packageName) {
+      editApps([appIdx], ([app]) => {
+        createPackageHierarchy(app.rootPackages, packageName.split('.'));
       });
-      updated[appIdx] = {
-        ...app,
-        rootPackages: app.rootPackages.map(updateMethod),
-        classes: app.classes.map((c) =>
-          c.identifier === className ? { ...c, methods: [...c.methods, newMethod] } : c
-        ),
-        methods: [...app.methods, newMethod],
-      };
-      updateLocalLandscape(updated);
+    }
+  };
+
+  const addSubPackage = (appIdx: number, parentPath: PackagePath) => {
+    const packageName = promptName('Enter subpackage name:', 'newsubpackage');
+    if (packageName) {
+      editApps([appIdx], ([app]) => {
+        const parentPkg = getPackageAt(app, parentPath);
+        if (!parentPkg) return 'Parent package not found';
+        createPackageHierarchy(parentPkg.subpackages, packageName.split('.'));
+      });
+    }
+  };
+
+  const addClass = (appIdx: number, path: PackagePath) => {
+    const className = promptName('Enter class name:', 'NewClass');
+    if (className) {
+      editApps([appIdx], ([app]) => {
+        const pkg = getPackageAt(app, path);
+        if (!pkg) return 'Package not found';
+        pkg.classes.push({ identifier: className, methods: [], parentAppName: app.name });
+      });
+    }
+  };
+
+  const addMethod = (appIdx: number, path: PackagePath, classIdx: number) => {
+    const methodName = promptName('Enter method name:', 'newMethod');
+    if (methodName) {
+      editApps([appIdx], ([app]) => {
+        const cls = getPackageAt(app, path)?.classes[classIdx];
+        if (!cls) return 'Class not found';
+        cls.methods.push(methodName);
+      });
     }
   };
 
@@ -519,427 +334,142 @@ export function LandscapeEditor({ landscape, onLandscapeUpdated, onError }: Land
     }
   };
 
-  const deletePackage = (appIdx: number, packageName: string) => {
-    if (confirm(`Are you sure you want to delete package "${packageName}" and all its contents?`)) {
-      const updated = [...localLandscape];
-      const app = updated[appIdx];
-      const removePkg = (p: CleanedPackage): CleanedPackage | null => {
-        if (p.name === packageName) return null;
-        return {
-          ...p,
-          subpackages: p.subpackages.map(removePkg).filter((p): p is CleanedPackage => p !== null),
-        };
-      };
-      const cleanedRootPackages = app.rootPackages.map(removePkg).filter((p): p is CleanedPackage => p !== null);
-      updated[appIdx] = { ...app, rootPackages: cleanedRootPackages };
-      updateLocalLandscape(updated);
+  /** Return the array containing the package at the given path, and the package's index in it */
+  const getPackageSlot = (app: CleanedLandscape, path: PackagePath): [CleanedPackage[], number] | null => {
+    if (path.length === 0) return null;
+    const parent = path.length === 1 ? null : getPackageAt(app, path.slice(0, -1));
+    const siblings = parent ? parent.subpackages : path.length === 1 ? app.rootPackages : null;
+    const idx = path[path.length - 1];
+    if (!siblings || siblings[idx] === undefined) return null;
+    return [siblings, idx];
+  };
+
+  const deletePackage = (appIdx: number, path: PackagePath) => {
+    const pkg = getPackageAt(localLandscape[appIdx], path);
+    if (pkg && confirm(`Are you sure you want to delete package "${pkg.name}" and all its contents?`)) {
+      editApps([appIdx], ([app]) => {
+        const slot = getPackageSlot(app, path);
+        if (!slot) return 'Package not found';
+        slot[0].splice(slot[1], 1);
+      });
     }
   };
 
-  const deleteClass = (appIdx: number, className: string) => {
-    if (confirm(`Are you sure you want to delete class "${className}"?`)) {
-      const updated = [...localLandscape];
-      const app = updated[appIdx];
-      const removeClass = (p: CleanedPackage): CleanedPackage => ({
-        ...p,
-        classes: p.classes.filter((c) => c.identifier !== className),
-        subpackages: p.subpackages.map(removeClass),
+  const deleteClass = (appIdx: number, path: PackagePath, classIdx: number) => {
+    const cls = getPackageAt(localLandscape[appIdx], path)?.classes[classIdx];
+    if (cls && confirm(`Are you sure you want to delete class "${cls.identifier}"?`)) {
+      editApps([appIdx], ([app]) => {
+        getPackageAt(app, path)!.classes.splice(classIdx, 1);
       });
-      updated[appIdx] = {
-        ...app,
-        rootPackages: app.rootPackages.map(removeClass),
-        classes: app.classes.filter((c) => c.identifier !== className),
-      };
-      updateLocalLandscape(updated);
     }
   };
 
-  const deleteMethod = (appIdx: number, className: string, methodName: string) => {
-    if (confirm(`Are you sure you want to delete method "${methodName}"?`)) {
-      const updated = [...localLandscape];
-      const app = updated[appIdx];
-      const removeMethod = (p: CleanedPackage): CleanedPackage => ({
-        ...p,
-        classes: p.classes.map((c) =>
-          c.identifier === className
-            ? {
-                ...c,
-                methods: c.methods.filter((m) => m !== methodName),
-              }
-            : c
-        ),
-        subpackages: p.subpackages.map(removeMethod),
+  const deleteMethod = (appIdx: number, path: PackagePath, classIdx: number, methodIdx: number) => {
+    const method = getPackageAt(localLandscape[appIdx], path)?.classes[classIdx]?.methods[methodIdx];
+    if (method !== undefined && confirm(`Are you sure you want to delete method "${method}"?`)) {
+      editApps([appIdx], ([app]) => {
+        getPackageAt(app, path)!.classes[classIdx].methods.splice(methodIdx, 1);
       });
-      updated[appIdx] = {
-        ...app,
-        rootPackages: app.rootPackages.map(removeMethod),
-        classes: app.classes.map((c) =>
-          c.identifier === className
-            ? {
-                ...c,
-                methods: c.methods.filter((m) => m !== methodName),
-              }
-            : c
-        ),
-        methods: app.methods.filter((m) => m !== methodName),
-      };
-      updateLocalLandscape(updated);
     }
   };
 
   const movePackage = (
     sourceAppIdx: number,
-    sourcePackageName: string,
+    sourcePath: PackagePath,
     targetAppIdx: number,
-    targetPackageName: string | null
+    targetPath: PackagePath | null
   ) => {
-    const updated = [...localLandscape];
-    const sourceApp = updated[sourceAppIdx];
-    const targetApp = updated[targetAppIdx];
+    editApps([sourceAppIdx, targetAppIdx], ([sourceApp, targetApp]) => {
+      const slot = getPackageSlot(sourceApp, sourcePath);
+      if (!slot) return 'Source package not found';
+      const packageToMove = slot[0][slot[1]];
 
-    if (!sourceApp || !targetApp) {
-      onError('Invalid app index');
-      return;
-    }
+      // Resolve the target before removing the source, as removal shifts sibling indices
+      const targetPkg = targetPath === null ? null : getPackageAt(targetApp, targetPath);
+      if (targetPath !== null && !targetPkg) return 'Target package not found';
+      if (targetPkg === packageToMove) return 'Cannot move package into itself';
+      const isDescendant = (pkg: CleanedPackage): boolean =>
+        pkg.subpackages.some((sub) => sub === targetPkg || isDescendant(sub));
+      if (targetPkg && isDescendant(packageToMove)) return 'Cannot move package into its own subpackage';
 
-    let sourcePackage: CleanedPackage | null = null;
-    let sourceParent: CleanedPackage | null = null;
-    let sourceParentArray: CleanedPackage[] | null = null;
-
-    // Find source package and its parent
-    const findSource = (pkg: CleanedPackage, parent: CleanedPackage | null, parentArray: CleanedPackage[]): boolean => {
-      if (pkg.name === sourcePackageName) {
-        sourcePackage = pkg;
-        sourceParent = parent;
-        sourceParentArray = parentArray;
-        return true;
-      }
-      for (let i = 0; i < pkg.subpackages.length; i++) {
-        if (findSource(pkg.subpackages[i], pkg, pkg.subpackages)) {
-          return true;
-        }
-      }
-      return false;
-    };
-
-    for (let i = 0; i < sourceApp.rootPackages.length; i++) {
-      if (findSource(sourceApp.rootPackages[i], null, sourceApp.rootPackages)) {
-        break;
-      }
-    }
-
-    if (!sourcePackage || !sourceParentArray) {
-      onError(`Source package "${sourcePackageName}" not found`);
-      return;
-    }
-
-    // Store references after null check for proper type narrowing
-    const packageToMove = sourcePackage;
-    const parentArray: CleanedPackage[] = sourceParentArray;
-
-    // Prevent moving package into itself or its descendants (only if same app)
-    if (sourceAppIdx === targetAppIdx && targetPackageName) {
-      const targetPkg = findPackage(targetApp, targetPackageName);
-      if (targetPkg) {
-        // Check if targetPkg is the source package itself
-        if (targetPkg === packageToMove) {
-          onError('Cannot move package into itself');
-          return;
-        }
-        // Check if targetPkg is a descendant (subpackage) of the source package
-        // We need to traverse the source package's subpackages to see if targetPkg is found
-        const isDescendantOfSource = (pkg: CleanedPackage): boolean => {
-          if (pkg === targetPkg) return true;
-          return pkg.subpackages.some(isDescendantOfSource);
-        };
-        if (isDescendantOfSource(packageToMove)) {
-          onError('Cannot move package into its own subpackage');
-          return;
-        }
-      }
-    }
-
-    // Remove from source
-    const sourceIndex = parentArray.findIndex((p: CleanedPackage) => p.name === sourcePackageName);
-    if (sourceIndex === -1) {
-      onError(`Source package "${sourcePackageName}" not found in parent`);
-      return;
-    }
-    parentArray.splice(sourceIndex, 1);
-
-    // Add to target
-    if (targetPackageName === null) {
-      // Move to root of target app
-      targetApp.rootPackages.push(packageToMove);
-    } else {
-      const targetPkg = findPackage(targetApp, targetPackageName);
-      if (!targetPkg) {
-        onError(`Target package "${targetPackageName}" not found`);
-        return;
-      }
-      targetPkg.subpackages.push(packageToMove);
-    }
-
-    // Update the tree structure for source app
-    const updateSourceTree = (p: CleanedPackage): CleanedPackage => {
-      if (sourceParent && p.name === sourceParent.name) {
-        return { ...p, subpackages: [...p.subpackages] };
-      }
-      return { ...p, subpackages: p.subpackages.map(updateSourceTree) };
-    };
-
-    updated[sourceAppIdx] = {
-      ...sourceApp,
-      rootPackages: sourceApp.rootPackages.map(updateSourceTree),
-    };
-
-    // Update the tree structure for target app
-    if (targetPackageName) {
-      const updateTargetTree = (p: CleanedPackage): CleanedPackage => {
-        if (p.name === targetPackageName) {
-          return { ...p, subpackages: [...p.subpackages] };
-        }
-        return { ...p, subpackages: p.subpackages.map(updateTargetTree) };
-      };
-      updated[targetAppIdx] = {
-        ...targetApp,
-        rootPackages: targetApp.rootPackages.map(updateTargetTree),
-      };
-    }
-
-    updateLocalLandscape(updated);
+      slot[0].splice(slot[1], 1);
+      (targetPkg ? targetPkg.subpackages : targetApp.rootPackages).push(packageToMove);
+    });
   };
 
-  const moveClass = (sourceAppIdx: number, className: string, targetAppIdx: number, targetPackageName: string) => {
-    const updated = [...localLandscape];
-    const sourceApp = updated[sourceAppIdx];
-    const targetApp = updated[targetAppIdx];
-
-    if (!sourceApp || !targetApp) {
-      onError('Invalid app index');
-      return;
-    }
-
-    const sourceClass = findClass(sourceApp, className);
-    if (!sourceClass) {
-      onError(`Class "${className}" not found`);
-      return;
-    }
-
-    const targetPkg = findPackage(targetApp, targetPackageName);
-    if (!targetPkg) {
-      onError(`Target package "${targetPackageName}" not found`);
-      return;
-    }
-
-    // Update parentAppName if moving to different app
-    const updatedClass =
-      sourceAppIdx !== targetAppIdx ? { ...sourceClass, parentAppName: targetApp.name } : sourceClass;
-
-    // Remove from source package and add to target package
-    const removeClass = (p: CleanedPackage): CleanedPackage => ({
-      ...p,
-      classes: p.classes.filter((c) => c.identifier !== className),
-      subpackages: p.subpackages.map(removeClass),
+  const moveClass = (
+    sourceAppIdx: number,
+    sourcePath: PackagePath,
+    classIdx: number,
+    targetAppIdx: number,
+    targetPath: PackagePath
+  ) => {
+    editApps([sourceAppIdx, targetAppIdx], ([sourceApp, targetApp]) => {
+      const sourcePkg = getPackageAt(sourceApp, sourcePath);
+      const cls = sourcePkg?.classes[classIdx];
+      if (!sourcePkg || !cls) return 'Class not found';
+      const targetPkg = getPackageAt(targetApp, targetPath);
+      if (!targetPkg) return 'Target package not found';
+      sourcePkg.classes.splice(classIdx, 1);
+      targetPkg.classes.push(cls);
     });
-
-    // Update target app tree structure - add class to target package
-    const updateTargetTree = (p: CleanedPackage): CleanedPackage => {
-      if (p.name === targetPackageName) {
-        return { ...p, classes: [...p.classes, updatedClass] };
-      }
-      return { ...p, subpackages: p.subpackages.map(updateTargetTree) };
-    };
-
-    if (sourceAppIdx === targetAppIdx) {
-      // Same app: combine both operations
-      const combinedUpdate = (p: CleanedPackage): CleanedPackage => {
-        // First remove the class
-        let updated = {
-          ...p,
-          classes: p.classes.filter((c) => c.identifier !== className),
-          subpackages: p.subpackages.map(combinedUpdate),
-        };
-        // Then add to target if this is the target package
-        if (p.name === targetPackageName) {
-          updated = { ...updated, classes: [...updated.classes, updatedClass] };
-        }
-        return updated;
-      };
-
-      updated[sourceAppIdx] = {
-        ...sourceApp,
-        rootPackages: sourceApp.rootPackages.map(combinedUpdate),
-        classes: sourceApp.classes.filter((c) => c.identifier !== className),
-      };
-    } else {
-      // Different apps: update separately
-      updated[sourceAppIdx] = {
-        ...sourceApp,
-        rootPackages: sourceApp.rootPackages.map(removeClass),
-        classes: sourceApp.classes.filter((c) => c.identifier !== className),
-      };
-
-      updated[targetAppIdx] = {
-        ...targetApp,
-        rootPackages: targetApp.rootPackages.map(updateTargetTree),
-        classes: [...targetApp.classes, updatedClass],
-      };
-    }
-
-    updateLocalLandscape(updated);
   };
 
   const moveMethod = (
     sourceAppIdx: number,
-    className: string,
-    methodName: string,
+    sourcePath: PackagePath,
+    sourceClassIdx: number,
+    methodIdx: number,
     targetAppIdx: number,
-    targetClassName: string
+    targetPath: PackagePath,
+    targetClassIdx: number
   ) => {
-    const updated = [...localLandscape];
-    const sourceApp = updated[sourceAppIdx];
-    const targetApp = updated[targetAppIdx];
-
-    if (!sourceApp || !targetApp) {
-      onError('Invalid app index');
-      return;
-    }
-
-    const sourceClass = findClass(sourceApp, className);
-    const targetClass = findClass(targetApp, targetClassName);
-
-    if (!sourceClass) {
-      onError(`Source class "${className}" not found`);
-      return;
-    }
-    if (!targetClass) {
-      onError(`Target class "${targetClassName}" not found`);
-      return;
-    }
-
-    const method = sourceClass.methods.find((m) => m === methodName);
-    if (!method) {
-      onError(`Method "${methodName}" not found in class "${className}"`);
-      return;
-    }
-
-    // Remove from source class
-    const removeMethod = (p: CleanedPackage): CleanedPackage => ({
-      ...p,
-      classes: p.classes.map((c) =>
-        c.identifier === className
-          ? {
-              ...c,
-              methods: c.methods.filter((m) => m !== methodName),
-            }
-          : c
-      ),
-      subpackages: p.subpackages.map(removeMethod),
+    editApps([sourceAppIdx, targetAppIdx], ([sourceApp, targetApp]) => {
+      const sourceClass = getPackageAt(sourceApp, sourcePath)?.classes[sourceClassIdx];
+      const targetClass = getPackageAt(targetApp, targetPath)?.classes[targetClassIdx];
+      if (!sourceClass) return 'Source class not found';
+      if (!targetClass) return 'Target class not found';
+      if (sourceClass === targetClass) return;
+      const [method] = sourceClass.methods.splice(methodIdx, 1);
+      if (method === undefined) return 'Method not found';
+      targetClass.methods.push(method);
     });
-
-    // Add to target class
-    const addMethod = (p: CleanedPackage): CleanedPackage => ({
-      ...p,
-      classes: p.classes.map((c) =>
-        c.identifier === targetClassName
-          ? {
-              ...c,
-              methods: [...c.methods, method],
-            }
-          : c
-      ),
-      subpackages: p.subpackages.map(addMethod),
-    });
-
-    if (sourceAppIdx === targetAppIdx) {
-      // Same app: combine both operations
-      updated[sourceAppIdx] = {
-        ...sourceApp,
-        rootPackages: sourceApp.rootPackages.map((pkg) => {
-          const afterRemove = removeMethod(pkg);
-          return addMethod(afterRemove);
-        }),
-        classes: sourceApp.classes.map((c) => {
-          if (c.identifier === className) {
-            return { ...c, methods: c.methods.filter((m) => m !== methodName) };
-          }
-          if (c.identifier === targetClassName) {
-            return { ...c, methods: [...c.methods, method] };
-          }
-          return c;
-        }),
-        methods: sourceApp.methods.map((m) => (m === methodName ? method : m)),
-      };
-    } else {
-      // Different apps: update separately
-      updated[sourceAppIdx] = {
-        ...sourceApp,
-        rootPackages: sourceApp.rootPackages.map(removeMethod),
-        classes: sourceApp.classes.map((c) => {
-          if (c.identifier === className) {
-            return { ...c, methods: c.methods.filter((m) => m !== methodName) };
-          }
-          return c;
-        }),
-        methods: sourceApp.methods.filter((m) => m !== methodName),
-      };
-
-      updated[targetAppIdx] = {
-        ...targetApp,
-        rootPackages: targetApp.rootPackages.map(addMethod),
-        classes: targetApp.classes.map((c) => {
-          if (c.identifier === targetClassName) {
-            return { ...c, methods: [...c.methods, method] };
-          }
-          return c;
-        }),
-        methods: [...targetApp.methods, method],
-      };
-    }
-
-    updateLocalLandscape(updated);
   };
 
   const addApp = () => {
-    const appName = prompt('Enter app name:', 'newapp');
-    if (appName && appName.trim() !== '') {
-      const rootPkg3: CleanedPackage = {
-        name: appName.trim().replace(/-/g, ''),
-        classes: [],
-        subpackages: [],
-      };
-      const rootPkg2: CleanedPackage = {
-        name: 'tracegenerator',
-        classes: [],
-        subpackages: [rootPkg3],
-      };
-      const rootPkg1: CleanedPackage = {
-        name: 'org',
-        classes: [],
-        subpackages: [rootPkg2],
-      };
+    const appName = promptName('Enter app name:', 'newapp');
+    if (appName) {
       const defaultClass: CleanedClass = {
         identifier: 'Main',
         methods: ['main'],
-        parentAppName: appName.trim(),
+        parentAppName: appName,
       };
-      rootPkg3.classes.push(defaultClass);
+      const appPackageName = appName.replace(/-/g, '');
       const newApp: CleanedLandscape = {
-        name: appName.trim(),
-        rootPackages: [rootPkg1],
-        entryPointFqn: `org.tracegenerator.${appName.trim()}.Main`,
-        classes: [defaultClass],
-        packages: [rootPkg2, rootPkg3],
-        methods: [defaultClass.methods[0]],
+        name: appName,
+        rootPackages: [
+          {
+            name: 'org',
+            classes: [],
+            subpackages: [
+              {
+                name: 'tracegenerator',
+                classes: [],
+                subpackages: [{ name: appPackageName, classes: [defaultClass], subpackages: [] }],
+              },
+            ],
+          },
+        ],
+        entryPointFqn: `org.tracegenerator.${appPackageName}.Main`,
+        classes: [],
+        packages: [],
+        methods: [],
       };
-      const updated = [...localLandscape, newApp];
-      updateLocalLandscape(updated);
+      updateLocalLandscape([...localLandscape, syncAppLists(newApp)]);
     }
   };
 
   const handlers: LandscapeEditorHandlers = {
-    onLandscapeUpdated,
     onError,
     toggleNode,
     renameApp,
@@ -947,7 +477,6 @@ export function LandscapeEditor({ landscape, onLandscapeUpdated, onError }: Land
     renameClass,
     renameMethod,
     addRootPackage,
-    addPackage,
     addSubPackage,
     addClass,
     addMethod,

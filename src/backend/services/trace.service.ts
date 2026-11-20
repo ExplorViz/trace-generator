@@ -18,26 +18,35 @@ export class TraceService {
   /**
    * Generate and export a trace
    */
-  generateAndExportTrace(request: TraceGenerationRequest): void {
+  async generateAndExportTrace(request: TraceGenerationRequest): Promise<void> {
     const landscape = this.landscapeStore.getLandscape();
     if (landscape === null) {
       throw new Error('No landscape available. Please generate a landscape first.');
     }
 
-    // Set exporter URL
-    this.traceExporter.setUrl(request.targetHostname, request.targetPort);
-
-    // Build trace parameters
+    // Validate everything before touching the exporter
+    this.validateTarget(request.targetHostname, request.targetPort);
     const traceParams = this.buildTraceParameters(request);
-
-    // Validate parameters
     this.validateTraceParameters(traceParams);
 
     // Generate trace
     const trace = generateFakeTrace(landscape, traceParams);
 
     // Export trace
-    this.traceExporter.writeTrace(trace);
+    this.traceExporter.setUrl(request.targetHostname, request.targetPort);
+    await this.traceExporter.writeTrace(trace);
+  }
+
+  /**
+   * Validate the OpenTelemetry Collector hostname and port
+   */
+  private validateTarget(hostname: unknown, port: number): void {
+    if (typeof hostname !== 'string' || !/^[a-zA-Z0-9.-]+$/.test(hostname)) {
+      throw new Error('Invalid targetHostname: must consist of letters, digits, dots and hyphens');
+    }
+    if (!Number.isInteger(port) || port < 1 || port > constants.PORT_MAX) {
+      throw new Error(`Invalid targetPort: must be an integer between 1 and ${constants.PORT_MAX}`);
+    }
   }
 
   /**
@@ -81,14 +90,15 @@ export class TraceService {
    * Validate trace generation parameters
    */
   private validateTraceParameters(params: TraceGenerationParameters): void {
-    if (params.duration < 1) {
+    // Number.isInteger / Number.isFinite also reject NaN, which results from unparseable input
+    if (!Number.isFinite(params.duration) || params.duration < 1) {
       throw new Error('Invalid duration: must be >= 1');
     }
-    if (params.callCount < 1) {
-      throw new Error('Invalid callCount: must be >= 1');
+    if (!Number.isInteger(params.callCount) || params.callCount < 1) {
+      throw new Error('Invalid callCount: must be an integer >= 1');
     }
-    if (params.maxConnectionDepth < 1) {
-      throw new Error('Invalid maxConnectionDepth: must be >= 1');
+    if (!Number.isInteger(params.maxConnectionDepth) || params.maxConnectionDepth < 1) {
+      throw new Error('Invalid maxConnectionDepth: must be an integer >= 1');
     }
   }
 

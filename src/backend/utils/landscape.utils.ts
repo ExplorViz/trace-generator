@@ -9,7 +9,7 @@ export type { CleanedClass, CleanedLandscape, CleanedPackage };
  */
 export function cleanLandscapeForSerialization(landscape: Array<FakeApp>): CleanedLandscape[] {
   return landscape.map((app) => {
-    const entryPointFqn = getClassFqn(app.entryPoint);
+    const entryPointFqn = app.entryPoint ? getClassFqn(app.entryPoint) : '';
     return {
       name: app.name,
       rootPackages: app.rootPackages.map(cleanPackage),
@@ -37,6 +37,10 @@ function cleanClass(cls: FakeClass): CleanedClass {
   };
 }
 
+function findClassByFqn(app: FakeApp, fqn: string): FakeClass | null {
+  return app.classes.find((cls) => getClassFqn(cls) === fqn) ?? null;
+}
+
 /**
  * Reconstruct parent references after deserialization
  */
@@ -47,7 +51,7 @@ export function reconstructParentReferences(landscapeData: Array<any>): Array<Fa
     const app: FakeApp = {
       name: appData.name,
       rootPackages: rootPackages,
-      entryPoint: null as any, // Will be set below
+      entryPoint: undefined, // Will be set below
       classes: [],
       packages: [],
       methods: appData.methods,
@@ -57,6 +61,8 @@ export function reconstructParentReferences(landscapeData: Array<any>): Array<Fa
       pkg.parent = parent;
       pkg.classes.forEach((cls) => {
         cls.parent = pkg;
+        // Classes always belong to the app they are placed in (e.g. after renaming or moving)
+        cls.parentAppName = app.name;
       });
       pkg.subpackages.forEach((subPkg) => {
         setParentForPackage(subPkg, pkg);
@@ -89,40 +95,10 @@ export function reconstructParentReferences(landscapeData: Array<any>): Array<Fa
       app.packages.push(...collectPackages(rootPkg));
     });
 
-    // Reconstruct entryPoint reference from FQN
-    if (appData.entryPointFqn) {
-      function findClassByFqn(app: FakeApp, fqn: string): FakeClass | null {
-        function searchInPackage(pkg: FakePackage): FakeClass | null {
-          for (const cls of pkg.classes) {
-            const clsFqn = getClassFqn(cls);
-            if (clsFqn === fqn) {
-              return cls;
-            }
-          }
-          for (const subPkg of pkg.subpackages) {
-            const found = searchInPackage(subPkg);
-            if (found) return found;
-          }
-          return null;
-        }
-
-        // Search through all root packages
-        for (const rootPkg of app.rootPackages) {
-          const found = searchInPackage(rootPkg);
-          if (found) return found;
-        }
-        return null;
-      }
-
-      const entryPoint = findClassByFqn(app, appData.entryPointFqn);
-      if (entryPoint) {
-        app.entryPoint = entryPoint;
-      } else {
-        app.entryPoint = app.classes[0];
-      }
-    } else {
-      app.entryPoint = app.classes[0];
-    }
+    // Reconstruct entryPoint reference from FQN. Otherwise fall back to the first class with methods,
+    // since a class without methods cannot start a trace
+    const entryPoint = appData.entryPointFqn ? findClassByFqn(app, appData.entryPointFqn) : null;
+    app.entryPoint = entryPoint ?? app.classes.find((cls) => cls.methods.length > 0) ?? app.classes[0];
 
     return app;
   });

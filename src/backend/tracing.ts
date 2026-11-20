@@ -6,7 +6,7 @@ import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-grpc';
 import { Resource } from '@opentelemetry/resources';
 import { ATTR_SERVICE_NAME, ATTR_TELEMETRY_SDK_LANGUAGE } from '@opentelemetry/semantic-conventions';
 import { HrTime } from '@opentelemetry/api';
-import { addHrTimes, ExportResult, hrTime, millisToHrTime } from '@opentelemetry/core';
+import { addHrTimes, ExportResult, ExportResultCode, hrTime, millisToHrTime } from '@opentelemetry/core';
 
 export interface FakeSpan {
   name: string;
@@ -18,6 +18,16 @@ export interface FakeSpan {
 }
 
 export type FakeTrace = Array<FakeSpan>;
+
+/**
+ * Thrown when a trace could not be delivered to the OpenTelemetry Collector
+ */
+export class TraceExportError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TraceExportError';
+  }
+}
 
 export class FakeTraceExporter {
   private readonly tracerName = 'trace-generator';
@@ -53,7 +63,7 @@ export class FakeTraceExporter {
     }
     const tracer = tracerProvider.getTracer(this.tracerName);
 
-    tracer.startActiveSpan(fakeSpan.name, opts, async (span: Span) => {
+    tracer.startActiveSpan(fakeSpan.name, opts, (span: Span) => {
       fakeSpan.children.forEach((childSpan) => {
         this.writeSpan(childSpan, globalStartTime);
       });
@@ -61,10 +71,25 @@ export class FakeTraceExporter {
     });
   }
 
-  writeTrace(fakeTrace: FakeTrace) {
-    fakeTrace.forEach((span) => {
-      this.writeSpan(span, hrTime());
+  /**
+   * Export a trace and wait until the collector has acknowledged all of its spans
+   * @throws {TraceExportError} if any span could not be exported
+   */
+  async writeTrace(fakeTrace: FakeTrace): Promise<void> {
+    // Spans are handed to the exporter synchronously when they end, so all exports
+    // started while writing this trace belong to it
+    const exports = this.exporter.collectExports(() => {
+      fakeTrace.forEach((span) => {
+        this.writeSpan(span, hrTime());
+      });
     });
+
+    const results = await Promise.all(exports);
+    const failure = results.find((result) => result.code !== ExportResultCode.SUCCESS);
+    if (failure !== undefined) {
+      const reason = failure.error?.message ?? 'unknown error';
+      throw new TraceExportError(`Failed to export trace to ${this.exporter.url}: ${reason}`);
+    }
     console.log('Trace written successfully');
   }
 
@@ -83,6 +108,8 @@ class DynamicUrlExporter {
   private port: number;
   private exporter: OTLPTraceExporter;
 
+  private collector: Array<Promise<ExportResult>> | null = null;
+
   constructor(hostname: string, port: number) {
     this.hostname = hostname;
     this.port = port;
@@ -92,22 +119,49 @@ class DynamicUrlExporter {
     });
   }
 
+  get url(): string {
+    return `${this.hostname}:${this.port}`;
+  }
+
   setUrl(hostname: string, port: number) {
     if (this.hostname === hostname && this.port === port) {
       return;
     }
 
-    this.hostname = hostname;
-    this.port = port;
-    this.exporter.shutdown();
-    this.exporter = new OTLPTraceExporter({
+    // Create the new exporter first, so the current one stays usable if this fails
+    const newExporter = new OTLPTraceExporter({
       url: `http://${hostname}:${port}`,
       concurrencyLimit: Infinity,
     });
+    const oldExporter = this.exporter;
+    this.exporter = newExporter;
+    this.hostname = hostname;
+    this.port = port;
+    oldExporter.shutdown().catch((error) => console.warn('Failed to shut down previous exporter:', error));
+  }
+
+  /**
+   * Run the given function and return the results of all exports it started synchronously
+   */
+  collectExports(fn: () => void): Array<Promise<ExportResult>> {
+    const collected: Array<Promise<ExportResult>> = [];
+    const previous = this.collector;
+    this.collector = collected;
+    try {
+      fn();
+    } finally {
+      this.collector = previous;
+    }
+    return collected;
   }
 
   export(spans: ReadableSpan[], resultCallback: (result: ExportResult) => void) {
-    this.exporter.export(spans, resultCallback);
+    let resolveResult: (result: ExportResult) => void = () => {};
+    this.collector?.push(new Promise<ExportResult>((resolve) => (resolveResult = resolve)));
+    this.exporter.export(spans, (result) => {
+      resolveResult(result);
+      resultCallback(result);
+    });
   }
 
   shutdown(): Promise<void> {

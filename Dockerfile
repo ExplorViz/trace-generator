@@ -16,7 +16,10 @@ RUN pnpm install --frozen-lockfile
 # Build backend and frontend
 RUN pnpm run build:backend && pnpm run build:frontend
 
-# Production stage
+# Stage: Build backend image
+FROM node:22-alpine
+
+# Runtime configuration (ARG/ENV must be declared in this stage to reach the final image)
 ARG BACKEND_PORT=8079
 ENV BACKEND_PORT=${BACKEND_PORT}
 
@@ -25,9 +28,6 @@ ARG OTEL_COLLECTOR_HOSTNAME=otel-collector
 ARG OTEL_COLLECTOR_PORT=4317
 ENV OTEL_COLLECTOR_HOSTNAME=${OTEL_COLLECTOR_HOSTNAME}
 ENV OTEL_COLLECTOR_PORT=${OTEL_COLLECTOR_PORT}
-
-# Stage: Build backend image
-FROM node:22-alpine
 
 # Install pnpm (match CI version)
 RUN corepack enable && corepack prepare pnpm@9 --activate

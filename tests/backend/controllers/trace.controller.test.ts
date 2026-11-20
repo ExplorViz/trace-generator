@@ -45,7 +45,7 @@ describe('TraceController', () => {
   });
 
   describe('generateTrace', () => {
-    it('should generate trace with valid parameters', () => {
+    it('should generate trace with valid parameters', async () => {
       const mockTraceRequest: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -72,7 +72,7 @@ describe('TraceController', () => {
       mockService.parseTraceRequest.mockReturnValue(mockTraceRequest);
       mockService.generateAndExportTrace.mockReturnValue(undefined);
 
-      controller.generateTrace(mockRequest as Request, mockResponse as Response);
+      await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
       expect(mockService.parseTraceRequest).toHaveBeenCalledWith(mockRequest.body, constants.COMMUNICATION_STYLE_NAMES);
       expect(mockService.generateAndExportTrace).toHaveBeenCalledWith(mockTraceRequest);
@@ -80,7 +80,7 @@ describe('TraceController', () => {
       expect(sendMock).toHaveBeenCalled();
     });
 
-    it('should handle custom attributes', () => {
+    it('should handle custom attributes', async () => {
       const mockTraceRequest: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -111,13 +111,13 @@ describe('TraceController', () => {
 
       mockService.parseTraceRequest.mockReturnValue(mockTraceRequest);
 
-      controller.generateTrace(mockRequest as Request, mockResponse as Response);
+      await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
       expect(mockService.generateAndExportTrace).toHaveBeenCalledWith(mockTraceRequest);
       expect(statusMock).toHaveBeenCalledWith(204);
     });
 
-    it('should return 400 on parsing error', () => {
+    it('should return 400 on parsing error', async () => {
       mockRequest.body = {
         targetHostname: 'localhost',
         targetPort: '4317',
@@ -132,13 +132,13 @@ describe('TraceController', () => {
         throw new Error('Unknown communication style invalid_style');
       });
 
-      controller.generateTrace(mockRequest as Request, mockResponse as Response);
+      await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
       expect(statusMock).toHaveBeenCalledWith(400);
       expect(jsonMock).toHaveBeenCalledWith({ error: 'Unknown communication style invalid_style' });
     });
 
-    it('should return 400 when no landscape exists', () => {
+    it('should return 400 when no landscape exists', async () => {
       const mockTraceRequest: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -155,7 +155,7 @@ describe('TraceController', () => {
         throw new Error('No landscape available. Please generate a landscape first.');
       });
 
-      controller.generateTrace(mockRequest as Request, mockResponse as Response);
+      await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
       expect(statusMock).toHaveBeenCalledWith(400);
       expect(jsonMock).toHaveBeenCalledWith({
@@ -163,7 +163,7 @@ describe('TraceController', () => {
       });
     });
 
-    it('should return 400 on validation error', () => {
+    it('should return 400 on validation error', async () => {
       const mockTraceRequest: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -180,24 +180,24 @@ describe('TraceController', () => {
         throw new Error('Invalid duration: must be >= 1');
       });
 
-      controller.generateTrace(mockRequest as Request, mockResponse as Response);
+      await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
       expect(statusMock).toHaveBeenCalledWith(400);
       expect(jsonMock).toHaveBeenCalledWith({ error: 'Invalid duration: must be >= 1' });
     });
 
-    it('should return 400 with default message on unknown error', () => {
+    it('should return 400 with default message on unknown error', async () => {
       mockService.parseTraceRequest.mockImplementation(() => {
         throw 'Unknown error';
       });
 
-      controller.generateTrace(mockRequest as Request, mockResponse as Response);
+      await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
       expect(statusMock).toHaveBeenCalledWith(400);
       expect(jsonMock).toHaveBeenCalledWith({ error: 'Failed to generate trace' });
     });
 
-    it('should handle allowCyclicCalls flag', () => {
+    it('should handle allowCyclicCalls flag', async () => {
       const mockTraceRequest: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -221,13 +221,13 @@ describe('TraceController', () => {
 
       mockService.parseTraceRequest.mockReturnValue(mockTraceRequest);
 
-      controller.generateTrace(mockRequest as Request, mockResponse as Response);
+      await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
       expect(mockService.generateAndExportTrace).toHaveBeenCalledWith(mockTraceRequest);
       expect(statusMock).toHaveBeenCalledWith(204);
     });
 
-    it('should handle visitAllMethods flag', () => {
+    it('should handle visitAllMethods flag', async () => {
       const mockTraceRequest: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -253,13 +253,13 @@ describe('TraceController', () => {
 
       mockService.parseTraceRequest.mockReturnValue(mockTraceRequest);
 
-      controller.generateTrace(mockRequest as Request, mockResponse as Response);
+      await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
       expect(mockService.generateAndExportTrace).toHaveBeenCalledWith(mockTraceRequest);
       expect(statusMock).toHaveBeenCalledWith(204);
     });
 
-    it('should handle traceSeed parameter', () => {
+    it('should handle traceSeed parameter', async () => {
       const mockTraceRequest: TraceGenerationRequest = {
         targetHostname: 'localhost',
         targetPort: 4317,
@@ -285,16 +285,16 @@ describe('TraceController', () => {
 
       mockService.parseTraceRequest.mockReturnValue(mockTraceRequest);
 
-      controller.generateTrace(mockRequest as Request, mockResponse as Response);
+      await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
       expect(mockService.generateAndExportTrace).toHaveBeenCalledWith(mockTraceRequest);
       expect(statusMock).toHaveBeenCalledWith(204);
     });
 
-    it('should handle different communication styles', () => {
+    it('should handle different communication styles', async () => {
       const styles = ['true_random', 'cohesive', 'random_exit'];
 
-      styles.forEach((style) => {
+      for (const style of styles) {
         const mockTraceRequest: TraceGenerationRequest = {
           targetHostname: 'localhost',
           targetPort: 4317,
@@ -318,21 +318,21 @@ describe('TraceController', () => {
 
         mockService.parseTraceRequest.mockReturnValue(mockTraceRequest);
 
-        controller.generateTrace(mockRequest as Request, mockResponse as Response);
+        await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
         expect(mockService.generateAndExportTrace).toHaveBeenCalledWith(mockTraceRequest);
         expect(statusMock).toHaveBeenCalledWith(204);
-      });
+      }
     });
 
-    it('should handle different target hostnames and ports', () => {
+    it('should handle different target hostnames and ports', async () => {
       const targets = [
         { hostname: 'localhost', port: 4317 },
         { hostname: '192.168.1.100', port: 8080 },
         { hostname: 'collector.example.com', port: 55681 },
       ];
 
-      targets.forEach((target) => {
+      for (const target of targets) {
         const mockTraceRequest: TraceGenerationRequest = {
           targetHostname: target.hostname,
           targetPort: target.port,
@@ -356,10 +356,10 @@ describe('TraceController', () => {
 
         mockService.parseTraceRequest.mockReturnValue(mockTraceRequest);
 
-        controller.generateTrace(mockRequest as Request, mockResponse as Response);
+        await controller.generateTrace(mockRequest as Request, mockResponse as Response);
 
         expect(mockService.generateAndExportTrace).toHaveBeenCalledWith(mockTraceRequest);
-      });
+      }
     });
   });
 });

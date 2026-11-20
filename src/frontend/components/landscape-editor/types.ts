@@ -2,36 +2,45 @@ import { CleanedClass, CleanedLandscape, CleanedPackage } from '../../../backend
 
 export type NodeId = string;
 
+/** Indices leading to a package: root package index, then subpackage indices */
+export type PackagePath = number[];
+
 export interface LandscapeEditorHandlers {
-  onLandscapeUpdated: (landscape: CleanedLandscape[]) => void;
   onError: (error: string) => void;
   toggleNode: (nodeId: NodeId) => void;
   renameApp: (appIdx: number) => void;
-  renamePackage: (appIdx: number, packageName: string) => void;
-  renameClass: (appIdx: number, className: string) => void;
-  renameMethod: (appIdx: number, className: string, methodName: string) => void;
+  renamePackage: (appIdx: number, path: PackagePath) => void;
+  renameClass: (appIdx: number, path: PackagePath, classIdx: number) => void;
+  renameMethod: (appIdx: number, path: PackagePath, classIdx: number, methodIdx: number) => void;
   addRootPackage: (appIdx: number) => void;
-  addPackage: (appIdx: number) => void;
-  addSubPackage: (appIdx: number, parentPackageName: string) => void;
-  addClass: (appIdx: number, packageName: string) => void;
-  addMethod: (appIdx: number, className: string) => void;
+  addSubPackage: (appIdx: number, parentPath: PackagePath) => void;
+  addClass: (appIdx: number, path: PackagePath) => void;
+  addMethod: (appIdx: number, path: PackagePath, classIdx: number) => void;
   deleteApp: (appIdx: number) => void;
-  deletePackage: (appIdx: number, packageName: string) => void;
-  deleteClass: (appIdx: number, className: string) => void;
-  deleteMethod: (appIdx: number, className: string, methodName: string) => void;
+  deletePackage: (appIdx: number, path: PackagePath) => void;
+  deleteClass: (appIdx: number, path: PackagePath, classIdx: number) => void;
+  deleteMethod: (appIdx: number, path: PackagePath, classIdx: number, methodIdx: number) => void;
   movePackage: (
     sourceAppIdx: number,
-    sourcePackageName: string,
+    sourcePath: PackagePath,
     targetAppIdx: number,
-    targetPackageName: string | null
+    targetPath: PackagePath | null
   ) => void;
-  moveClass: (sourceAppIdx: number, className: string, targetAppIdx: number, targetPackageName: string) => void;
+  moveClass: (
+    sourceAppIdx: number,
+    sourcePath: PackagePath,
+    classIdx: number,
+    targetAppIdx: number,
+    targetPath: PackagePath
+  ) => void;
   moveMethod: (
     sourceAppIdx: number,
-    className: string,
-    methodName: string,
+    sourcePath: PackagePath,
+    sourceClassIdx: number,
+    methodIdx: number,
     targetAppIdx: number,
-    targetClassName: string
+    targetPath: PackagePath,
+    targetClassIdx: number
   ) => void;
 }
 
@@ -46,6 +55,8 @@ export interface AppNodeProps {
 export interface PackageNodeProps {
   pkg: CleanedPackage;
   appIdx: number;
+  path: PackagePath;
+  namePath: string[];
   depth: number;
   expandedNodes: Set<NodeId>;
   handlers: LandscapeEditorHandlers;
@@ -54,6 +65,9 @@ export interface PackageNodeProps {
 export interface ClassNodeProps {
   cls: CleanedClass;
   appIdx: number;
+  packagePath: PackagePath;
+  packageNamePath: string[];
+  classIdx: number;
   expandedNodes: Set<NodeId>;
   handlers: LandscapeEditorHandlers;
 }
@@ -61,7 +75,9 @@ export interface ClassNodeProps {
 export interface MethodNodeProps {
   method: string;
   appIdx: number;
-  className: string;
+  packagePath: PackagePath;
+  classIdx: number;
+  methodIdx: number;
   handlers: LandscapeEditorHandlers;
 }
 

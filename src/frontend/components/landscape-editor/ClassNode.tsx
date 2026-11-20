@@ -5,17 +5,25 @@ import { MethodNode } from './MethodNode';
 import { TreeNode } from './TreeNode';
 import { TreeToggle } from './TreeToggle';
 import { ClassNodeProps } from './types';
-import { generateNodeId } from './utils';
+import { classNodeId } from './utils';
 
-export function ClassNode({ cls, appIdx, expandedNodes, handlers }: ClassNodeProps) {
-  const clsNodeId = generateNodeId('cls', appIdx, cls.identifier.replace(/\./g, '_'));
+export function ClassNode({
+  cls,
+  appIdx,
+  packagePath,
+  packageNamePath,
+  classIdx,
+  expandedNodes,
+  handlers,
+}: ClassNodeProps) {
+  const clsNodeId = classNodeId(appIdx, packageNamePath, cls.identifier);
   const hasChildren = cls.methods.length > 0;
   const isExpanded = expandedNodes.has(clsNodeId);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
     e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'class', appIdx, className: cls.identifier }));
+    e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'class', appIdx, packagePath, classIdx }));
     e.stopPropagation();
   };
 
@@ -44,8 +52,16 @@ export function ClassNode({ cls, appIdx, expandedNodes, handlers }: ClassNodePro
 
     try {
       const dragData = JSON.parse(data);
-      if (dragData.type === 'method' && dragData.className !== cls.identifier) {
-        handlers.moveMethod(dragData.appIdx, dragData.className, dragData.methodName, appIdx, cls.identifier);
+      if (dragData.type === 'method') {
+        handlers.moveMethod(
+          dragData.appIdx,
+          dragData.packagePath,
+          dragData.classIdx,
+          dragData.methodIdx,
+          appIdx,
+          packagePath,
+          classIdx
+        );
       }
     } catch (err) {
       console.error(err);
@@ -58,7 +74,7 @@ export function ClassNode({ cls, appIdx, expandedNodes, handlers }: ClassNodePro
       icon: Plus,
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        handlers.addMethod(appIdx, cls.identifier);
+        handlers.addMethod(appIdx, packagePath, classIdx);
       },
       title: 'Add Method',
       variant: 'add-orange' as const,
@@ -67,7 +83,7 @@ export function ClassNode({ cls, appIdx, expandedNodes, handlers }: ClassNodePro
       icon: Pencil,
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        handlers.renameClass(appIdx, cls.identifier);
+        handlers.renameClass(appIdx, packagePath, classIdx);
       },
       title: 'Rename',
       variant: 'edit' as const,
@@ -76,7 +92,7 @@ export function ClassNode({ cls, appIdx, expandedNodes, handlers }: ClassNodePro
       icon: Trash2,
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation();
-        handlers.deleteClass(appIdx, cls.identifier);
+        handlers.deleteClass(appIdx, packagePath, classIdx);
       },
       title: 'Delete',
       variant: 'delete' as const,
@@ -104,12 +120,14 @@ export function ClassNode({ cls, appIdx, expandedNodes, handlers }: ClassNodePro
       </TreeNode>
       {hasChildren && isExpanded && (
         <div className="ml-5">
-          {cls.methods.map((method) => (
+          {cls.methods.map((method, methodIdx) => (
             <MethodNode
-              key={method}
+              key={`${methodIdx}-${method}`}
               method={method}
               appIdx={appIdx}
-              className={cls.identifier}
+              packagePath={packagePath}
+              classIdx={classIdx}
+              methodIdx={methodIdx}
               handlers={handlers}
             />
           ))}
