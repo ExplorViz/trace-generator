@@ -117,7 +117,7 @@ pnpm test:coverage
 
 ### Code style
 
-For code formatting, we use [Prettier](). You can format your code as follows:
+For code formatting, we use [Prettier](<>). You can format your code as follows:
 
 ```shell
 npx prettier . --write

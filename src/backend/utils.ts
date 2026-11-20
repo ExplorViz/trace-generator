@@ -188,7 +188,7 @@ export function appTreeToString(app: FakeApp): string {
   if (app.rootPackages.length === 0) {
     return '';
   }
-  
+
   let result = '';
   app.rootPackages.forEach((rootPkg, idx) => {
     if (idx > 0) {
@@ -196,7 +196,7 @@ export function appTreeToString(app: FakeApp): string {
     }
     result += packageTreeToString(rootPkg);
   });
-  
+
   return result;
 }
 

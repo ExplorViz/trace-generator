@@ -29,16 +29,14 @@ vi.mock('../../../src/backend/generation', () => ({
     COHESIVE: 'COHESIVE',
     RANDOM_EXIT: 'RANDOM_EXIT',
   },
-  generateFakeTrace: vi.fn(
-    (_landscape: FakeApp[], _params: any): FakeTrace => [
-      {
-        name: 'mockSpan',
-        relativeStartTime: 0,
-        relativeEndTime: 100,
-        children: [],
-      },
-    ]
-  ),
+  generateFakeTrace: vi.fn((_landscape: FakeApp[], _params: any): FakeTrace => [
+    {
+      name: 'mockSpan',
+      relativeStartTime: 0,
+      relativeEndTime: 100,
+      children: [],
+    },
+  ]),
 }));
 
 // Mock utils

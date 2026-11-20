@@ -1,1 +1,1225 @@
-[{"name":"petclinic-demo","rootPackages":[{"name":"org","classes":[],"subpackages":[{"name":"springframework","classes":[],"subpackages":[{"name":"samples","classes":[],"subpackages":[{"name":"petclinic","classes":[],"subpackages":[{"name":"model","classes":[{"identifier":"NamedEntity","methods":["setName","toString","<init>","getName"],"parentAppName":"petclinic-demo"},{"identifier":"BaseEntity","methods":["isNew","setId","<init>","getId"],"parentAppName":"petclinic-demo"},{"identifier":"Person","methods":["getFirstName","setFirstName","getLastName","<init>","setLastName"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"owner","classes":[{"identifier":"OwnerController","methods":["findPaginatedForOwnersLastName","findOwner","initCreationForm","processUpdateOwnerForm","processCreationForm","setAllowedFields","addPaginationModel","initFindForm","processFindForm","showOwner","initUpdateOwnerForm"],"parentAppName":"petclinic-demo"},{"identifier":"Owner","methods":["getTelephone","addPet","getCity","setTelephone","setAddress","addVisit","setCity","<init>","getAddress","getPets","getPet"],"parentAppName":"petclinic-demo"},{"identifier":"Pet","methods":["setBirthDate","getType","addVisit","setType","getBirthDate","<init>","getVisits"],"parentAppName":"petclinic-demo"},{"identifier":"Visit","methods":["getDate","getDescription","setDescription","<init>","setDate"],"parentAppName":"petclinic-demo"},{"identifier":"VisitController","methods":["initNewVisitForm","processNewVisitForm","setAllowedFields","loadPetWithVisit"],"parentAppName":"petclinic-demo"},{"identifier":"PetController","methods":["findOwner","findPet","initCreationForm","populatePetTypes","initPetBinder","processCreationForm","initOwnerBinder"],"parentAppName":"petclinic-demo"},{"identifier":"PetType","methods":["<init>"],"parentAppName":"petclinic-demo"},{"identifier":"PetTypeFormatter","methods":["parse"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"vet","classes":[{"identifier":"Vet","methods":["getSpecialties","getSpecialtiesInternal","getNrOfSpecialties","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"VetController","methods":["addPaginationModel","findPaginated","showVetList"],"parentAppName":"petclinic-demo"},{"identifier":"Vets","methods":["getVetList","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"Specialty","methods":["<init>"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"system","classes":[{"identifier":"WelcomeController","methods":["welcome"],"parentAppName":"petclinic-demo"},{"identifier":"CrashController","methods":["triggerException"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]}]},{"name":"web","classes":[],"subpackages":[{"name":"filter","classes":[{"identifier":"OncePerRequestFilter","methods":["doFilter(ServletRequest, ServletResponse, FilterChain)"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]}]}]},{"name":"com","classes":[],"subpackages":[{"name":"zaxxer","classes":[],"subpackages":[{"name":"hikari","classes":[],"subpackages":[{"name":"pool","classes":[{"identifier":"HikariProxyPreparedStatement","methods":["executeUpdate()","executeQuery()"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]}]}]}],"entryPointFqn":"org.springframework.samples.petclinic.model.NamedEntity","classes":[{"identifier":"NamedEntity","methods":["setName","toString","<init>","getName"],"parentAppName":"petclinic-demo"},{"identifier":"BaseEntity","methods":["isNew","setId","<init>","getId"],"parentAppName":"petclinic-demo"},{"identifier":"Person","methods":["getFirstName","setFirstName","getLastName","<init>","setLastName"],"parentAppName":"petclinic-demo"},{"identifier":"OwnerController","methods":["findPaginatedForOwnersLastName","findOwner","initCreationForm","processUpdateOwnerForm","processCreationForm","setAllowedFields","addPaginationModel","initFindForm","processFindForm","showOwner","initUpdateOwnerForm"],"parentAppName":"petclinic-demo"},{"identifier":"Owner","methods":["getTelephone","addPet","getCity","setTelephone","setAddress","addVisit","setCity","<init>","getAddress","getPets","getPet"],"parentAppName":"petclinic-demo"},{"identifier":"Pet","methods":["setBirthDate","getType","addVisit","setType","getBirthDate","<init>","getVisits"],"parentAppName":"petclinic-demo"},{"identifier":"Visit","methods":["getDate","getDescription","setDescription","<init>","setDate"],"parentAppName":"petclinic-demo"},{"identifier":"VisitController","methods":["initNewVisitForm","processNewVisitForm","setAllowedFields","loadPetWithVisit"],"parentAppName":"petclinic-demo"},{"identifier":"PetController","methods":["findOwner","findPet","initCreationForm","populatePetTypes","initPetBinder","processCreationForm","initOwnerBinder"],"parentAppName":"petclinic-demo"},{"identifier":"PetType","methods":["<init>"],"parentAppName":"petclinic-demo"},{"identifier":"PetTypeFormatter","methods":["parse"],"parentAppName":"petclinic-demo"},{"identifier":"Vet","methods":["getSpecialties","getSpecialtiesInternal","getNrOfSpecialties","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"VetController","methods":["addPaginationModel","findPaginated","showVetList"],"parentAppName":"petclinic-demo"},{"identifier":"Vets","methods":["getVetList","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"Specialty","methods":["<init>"],"parentAppName":"petclinic-demo"},{"identifier":"WelcomeController","methods":["welcome"],"parentAppName":"petclinic-demo"},{"identifier":"CrashController","methods":["triggerException"],"parentAppName":"petclinic-demo"},{"identifier":"OncePerRequestFilter","methods":["doFilter(ServletRequest, ServletResponse, FilterChain)"],"parentAppName":"petclinic-demo"},{"identifier":"HikariProxyPreparedStatement","methods":["executeUpdate()","executeQuery()"],"parentAppName":"petclinic-demo"}],"packages":[{"name":"model","classes":[{"identifier":"NamedEntity","methods":["setName","toString","<init>","getName"],"parentAppName":"petclinic-demo"},{"identifier":"BaseEntity","methods":["isNew","setId","<init>","getId"],"parentAppName":"petclinic-demo"},{"identifier":"Person","methods":["getFirstName","setFirstName","getLastName","<init>","setLastName"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"owner","classes":[{"identifier":"OwnerController","methods":["findPaginatedForOwnersLastName","findOwner","initCreationForm","processUpdateOwnerForm","processCreationForm","setAllowedFields","addPaginationModel","initFindForm","processFindForm","showOwner","initUpdateOwnerForm"],"parentAppName":"petclinic-demo"},{"identifier":"Owner","methods":["getTelephone","addPet","getCity","setTelephone","setAddress","addVisit","setCity","<init>","getAddress","getPets","getPet"],"parentAppName":"petclinic-demo"},{"identifier":"Pet","methods":["setBirthDate","getType","addVisit","setType","getBirthDate","<init>","getVisits"],"parentAppName":"petclinic-demo"},{"identifier":"Visit","methods":["getDate","getDescription","setDescription","<init>","setDate"],"parentAppName":"petclinic-demo"},{"identifier":"VisitController","methods":["initNewVisitForm","processNewVisitForm","setAllowedFields","loadPetWithVisit"],"parentAppName":"petclinic-demo"},{"identifier":"PetController","methods":["findOwner","findPet","initCreationForm","populatePetTypes","initPetBinder","processCreationForm","initOwnerBinder"],"parentAppName":"petclinic-demo"},{"identifier":"PetType","methods":["<init>"],"parentAppName":"petclinic-demo"},{"identifier":"PetTypeFormatter","methods":["parse"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"vet","classes":[{"identifier":"Vet","methods":["getSpecialties","getSpecialtiesInternal","getNrOfSpecialties","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"VetController","methods":["addPaginationModel","findPaginated","showVetList"],"parentAppName":"petclinic-demo"},{"identifier":"Vets","methods":["getVetList","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"Specialty","methods":["<init>"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"system","classes":[{"identifier":"WelcomeController","methods":["welcome"],"parentAppName":"petclinic-demo"},{"identifier":"CrashController","methods":["triggerException"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"petclinic","classes":[],"subpackages":[{"name":"model","classes":[{"identifier":"NamedEntity","methods":["setName","toString","<init>","getName"],"parentAppName":"petclinic-demo"},{"identifier":"BaseEntity","methods":["isNew","setId","<init>","getId"],"parentAppName":"petclinic-demo"},{"identifier":"Person","methods":["getFirstName","setFirstName","getLastName","<init>","setLastName"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"owner","classes":[{"identifier":"OwnerController","methods":["findPaginatedForOwnersLastName","findOwner","initCreationForm","processUpdateOwnerForm","processCreationForm","setAllowedFields","addPaginationModel","initFindForm","processFindForm","showOwner","initUpdateOwnerForm"],"parentAppName":"petclinic-demo"},{"identifier":"Owner","methods":["getTelephone","addPet","getCity","setTelephone","setAddress","addVisit","setCity","<init>","getAddress","getPets","getPet"],"parentAppName":"petclinic-demo"},{"identifier":"Pet","methods":["setBirthDate","getType","addVisit","setType","getBirthDate","<init>","getVisits"],"parentAppName":"petclinic-demo"},{"identifier":"Visit","methods":["getDate","getDescription","setDescription","<init>","setDate"],"parentAppName":"petclinic-demo"},{"identifier":"VisitController","methods":["initNewVisitForm","processNewVisitForm","setAllowedFields","loadPetWithVisit"],"parentAppName":"petclinic-demo"},{"identifier":"PetController","methods":["findOwner","findPet","initCreationForm","populatePetTypes","initPetBinder","processCreationForm","initOwnerBinder"],"parentAppName":"petclinic-demo"},{"identifier":"PetType","methods":["<init>"],"parentAppName":"petclinic-demo"},{"identifier":"PetTypeFormatter","methods":["parse"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"vet","classes":[{"identifier":"Vet","methods":["getSpecialties","getSpecialtiesInternal","getNrOfSpecialties","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"VetController","methods":["addPaginationModel","findPaginated","showVetList"],"parentAppName":"petclinic-demo"},{"identifier":"Vets","methods":["getVetList","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"Specialty","methods":["<init>"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"system","classes":[{"identifier":"WelcomeController","methods":["welcome"],"parentAppName":"petclinic-demo"},{"identifier":"CrashController","methods":["triggerException"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]},{"name":"samples","classes":[],"subpackages":[{"name":"petclinic","classes":[],"subpackages":[{"name":"model","classes":[{"identifier":"NamedEntity","methods":["setName","toString","<init>","getName"],"parentAppName":"petclinic-demo"},{"identifier":"BaseEntity","methods":["isNew","setId","<init>","getId"],"parentAppName":"petclinic-demo"},{"identifier":"Person","methods":["getFirstName","setFirstName","getLastName","<init>","setLastName"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"owner","classes":[{"identifier":"OwnerController","methods":["findPaginatedForOwnersLastName","findOwner","initCreationForm","processUpdateOwnerForm","processCreationForm","setAllowedFields","addPaginationModel","initFindForm","processFindForm","showOwner","initUpdateOwnerForm"],"parentAppName":"petclinic-demo"},{"identifier":"Owner","methods":["getTelephone","addPet","getCity","setTelephone","setAddress","addVisit","setCity","<init>","getAddress","getPets","getPet"],"parentAppName":"petclinic-demo"},{"identifier":"Pet","methods":["setBirthDate","getType","addVisit","setType","getBirthDate","<init>","getVisits"],"parentAppName":"petclinic-demo"},{"identifier":"Visit","methods":["getDate","getDescription","setDescription","<init>","setDate"],"parentAppName":"petclinic-demo"},{"identifier":"VisitController","methods":["initNewVisitForm","processNewVisitForm","setAllowedFields","loadPetWithVisit"],"parentAppName":"petclinic-demo"},{"identifier":"PetController","methods":["findOwner","findPet","initCreationForm","populatePetTypes","initPetBinder","processCreationForm","initOwnerBinder"],"parentAppName":"petclinic-demo"},{"identifier":"PetType","methods":["<init>"],"parentAppName":"petclinic-demo"},{"identifier":"PetTypeFormatter","methods":["parse"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"vet","classes":[{"identifier":"Vet","methods":["getSpecialties","getSpecialtiesInternal","getNrOfSpecialties","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"VetController","methods":["addPaginationModel","findPaginated","showVetList"],"parentAppName":"petclinic-demo"},{"identifier":"Vets","methods":["getVetList","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"Specialty","methods":["<init>"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"system","classes":[{"identifier":"WelcomeController","methods":["welcome"],"parentAppName":"petclinic-demo"},{"identifier":"CrashController","methods":["triggerException"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]}]},{"name":"filter","classes":[{"identifier":"OncePerRequestFilter","methods":["doFilter(ServletRequest, ServletResponse, FilterChain)"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"web","classes":[],"subpackages":[{"name":"filter","classes":[{"identifier":"OncePerRequestFilter","methods":["doFilter(ServletRequest, ServletResponse, FilterChain)"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]},{"name":"springframework","classes":[],"subpackages":[{"name":"samples","classes":[],"subpackages":[{"name":"petclinic","classes":[],"subpackages":[{"name":"model","classes":[{"identifier":"NamedEntity","methods":["setName","toString","<init>","getName"],"parentAppName":"petclinic-demo"},{"identifier":"BaseEntity","methods":["isNew","setId","<init>","getId"],"parentAppName":"petclinic-demo"},{"identifier":"Person","methods":["getFirstName","setFirstName","getLastName","<init>","setLastName"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"owner","classes":[{"identifier":"OwnerController","methods":["findPaginatedForOwnersLastName","findOwner","initCreationForm","processUpdateOwnerForm","processCreationForm","setAllowedFields","addPaginationModel","initFindForm","processFindForm","showOwner","initUpdateOwnerForm"],"parentAppName":"petclinic-demo"},{"identifier":"Owner","methods":["getTelephone","addPet","getCity","setTelephone","setAddress","addVisit","setCity","<init>","getAddress","getPets","getPet"],"parentAppName":"petclinic-demo"},{"identifier":"Pet","methods":["setBirthDate","getType","addVisit","setType","getBirthDate","<init>","getVisits"],"parentAppName":"petclinic-demo"},{"identifier":"Visit","methods":["getDate","getDescription","setDescription","<init>","setDate"],"parentAppName":"petclinic-demo"},{"identifier":"VisitController","methods":["initNewVisitForm","processNewVisitForm","setAllowedFields","loadPetWithVisit"],"parentAppName":"petclinic-demo"},{"identifier":"PetController","methods":["findOwner","findPet","initCreationForm","populatePetTypes","initPetBinder","processCreationForm","initOwnerBinder"],"parentAppName":"petclinic-demo"},{"identifier":"PetType","methods":["<init>"],"parentAppName":"petclinic-demo"},{"identifier":"PetTypeFormatter","methods":["parse"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"vet","classes":[{"identifier":"Vet","methods":["getSpecialties","getSpecialtiesInternal","getNrOfSpecialties","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"VetController","methods":["addPaginationModel","findPaginated","showVetList"],"parentAppName":"petclinic-demo"},{"identifier":"Vets","methods":["getVetList","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"Specialty","methods":["<init>"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"system","classes":[{"identifier":"WelcomeController","methods":["welcome"],"parentAppName":"petclinic-demo"},{"identifier":"CrashController","methods":["triggerException"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]}]},{"name":"web","classes":[],"subpackages":[{"name":"filter","classes":[{"identifier":"OncePerRequestFilter","methods":["doFilter(ServletRequest, ServletResponse, FilterChain)"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]}]},{"name":"org","classes":[],"subpackages":[{"name":"springframework","classes":[],"subpackages":[{"name":"samples","classes":[],"subpackages":[{"name":"petclinic","classes":[],"subpackages":[{"name":"model","classes":[{"identifier":"NamedEntity","methods":["setName","toString","<init>","getName"],"parentAppName":"petclinic-demo"},{"identifier":"BaseEntity","methods":["isNew","setId","<init>","getId"],"parentAppName":"petclinic-demo"},{"identifier":"Person","methods":["getFirstName","setFirstName","getLastName","<init>","setLastName"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"owner","classes":[{"identifier":"OwnerController","methods":["findPaginatedForOwnersLastName","findOwner","initCreationForm","processUpdateOwnerForm","processCreationForm","setAllowedFields","addPaginationModel","initFindForm","processFindForm","showOwner","initUpdateOwnerForm"],"parentAppName":"petclinic-demo"},{"identifier":"Owner","methods":["getTelephone","addPet","getCity","setTelephone","setAddress","addVisit","setCity","<init>","getAddress","getPets","getPet"],"parentAppName":"petclinic-demo"},{"identifier":"Pet","methods":["setBirthDate","getType","addVisit","setType","getBirthDate","<init>","getVisits"],"parentAppName":"petclinic-demo"},{"identifier":"Visit","methods":["getDate","getDescription","setDescription","<init>","setDate"],"parentAppName":"petclinic-demo"},{"identifier":"VisitController","methods":["initNewVisitForm","processNewVisitForm","setAllowedFields","loadPetWithVisit"],"parentAppName":"petclinic-demo"},{"identifier":"PetController","methods":["findOwner","findPet","initCreationForm","populatePetTypes","initPetBinder","processCreationForm","initOwnerBinder"],"parentAppName":"petclinic-demo"},{"identifier":"PetType","methods":["<init>"],"parentAppName":"petclinic-demo"},{"identifier":"PetTypeFormatter","methods":["parse"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"vet","classes":[{"identifier":"Vet","methods":["getSpecialties","getSpecialtiesInternal","getNrOfSpecialties","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"VetController","methods":["addPaginationModel","findPaginated","showVetList"],"parentAppName":"petclinic-demo"},{"identifier":"Vets","methods":["getVetList","<init>"],"parentAppName":"petclinic-demo"},{"identifier":"Specialty","methods":["<init>"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"system","classes":[{"identifier":"WelcomeController","methods":["welcome"],"parentAppName":"petclinic-demo"},{"identifier":"CrashController","methods":["triggerException"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]}]},{"name":"web","classes":[],"subpackages":[{"name":"filter","classes":[{"identifier":"OncePerRequestFilter","methods":["doFilter(ServletRequest, ServletResponse, FilterChain)"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]}]}]},{"name":"pool","classes":[{"identifier":"HikariProxyPreparedStatement","methods":["executeUpdate()","executeQuery()"],"parentAppName":"petclinic-demo"}],"subpackages":[]},{"name":"hikari","classes":[],"subpackages":[{"name":"pool","classes":[{"identifier":"HikariProxyPreparedStatement","methods":["executeUpdate()","executeQuery()"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]},{"name":"zaxxer","classes":[],"subpackages":[{"name":"hikari","classes":[],"subpackages":[{"name":"pool","classes":[{"identifier":"HikariProxyPreparedStatement","methods":["executeUpdate()","executeQuery()"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]}]},{"name":"com","classes":[],"subpackages":[{"name":"zaxxer","classes":[],"subpackages":[{"name":"hikari","classes":[],"subpackages":[{"name":"pool","classes":[{"identifier":"HikariProxyPreparedStatement","methods":["executeUpdate()","executeQuery()"],"parentAppName":"petclinic-demo"}],"subpackages":[]}]}]}]}],"methods":["setName","toString","<init>","getName","isNew","setId","getId","getFirstName","setFirstName","getLastName","setLastName","findPaginatedForOwnersLastName","findOwner","initCreationForm","processUpdateOwnerForm","processCreationForm","setAllowedFields","addPaginationModel","initFindForm","processFindForm","showOwner","initUpdateOwnerForm","getTelephone","addPet","getCity","setTelephone","setAddress","addVisit","setCity","getAddress","getPets","getPet","setBirthDate","getType","setType","getBirthDate","getVisits","getDate","getDescription","setDescription","setDate","initNewVisitForm","processNewVisitForm","loadPetWithVisit","findPet","populatePetTypes","initPetBinder","initOwnerBinder","parse","getSpecialties","getSpecialtiesInternal","getNrOfSpecialties","findPaginated","showVetList","getVetList","welcome","triggerException","doFilter(ServletRequest, ServletResponse, FilterChain)","executeUpdate()","executeQuery()"]}]
+[
+  {
+    "name": "petclinic-demo",
+    "rootPackages": [
+      {
+        "name": "org",
+        "classes": [],
+        "subpackages": [
+          {
+            "name": "springframework",
+            "classes": [],
+            "subpackages": [
+              {
+                "name": "samples",
+                "classes": [],
+                "subpackages": [
+                  {
+                    "name": "petclinic",
+                    "classes": [],
+                    "subpackages": [
+                      {
+                        "name": "model",
+                        "classes": [
+                          {
+                            "identifier": "NamedEntity",
+                            "methods": ["setName", "toString", "<init>", "getName"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "BaseEntity",
+                            "methods": ["isNew", "setId", "<init>", "getId"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "Person",
+                            "methods": ["getFirstName", "setFirstName", "getLastName", "<init>", "setLastName"],
+                            "parentAppName": "petclinic-demo"
+                          }
+                        ],
+                        "subpackages": []
+                      },
+                      {
+                        "name": "owner",
+                        "classes": [
+                          {
+                            "identifier": "OwnerController",
+                            "methods": [
+                              "findPaginatedForOwnersLastName",
+                              "findOwner",
+                              "initCreationForm",
+                              "processUpdateOwnerForm",
+                              "processCreationForm",
+                              "setAllowedFields",
+                              "addPaginationModel",
+                              "initFindForm",
+                              "processFindForm",
+                              "showOwner",
+                              "initUpdateOwnerForm"
+                            ],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "Owner",
+                            "methods": [
+                              "getTelephone",
+                              "addPet",
+                              "getCity",
+                              "setTelephone",
+                              "setAddress",
+                              "addVisit",
+                              "setCity",
+                              "<init>",
+                              "getAddress",
+                              "getPets",
+                              "getPet"
+                            ],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "Pet",
+                            "methods": [
+                              "setBirthDate",
+                              "getType",
+                              "addVisit",
+                              "setType",
+                              "getBirthDate",
+                              "<init>",
+                              "getVisits"
+                            ],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "Visit",
+                            "methods": ["getDate", "getDescription", "setDescription", "<init>", "setDate"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "VisitController",
+                            "methods": [
+                              "initNewVisitForm",
+                              "processNewVisitForm",
+                              "setAllowedFields",
+                              "loadPetWithVisit"
+                            ],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "PetController",
+                            "methods": [
+                              "findOwner",
+                              "findPet",
+                              "initCreationForm",
+                              "populatePetTypes",
+                              "initPetBinder",
+                              "processCreationForm",
+                              "initOwnerBinder"
+                            ],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          { "identifier": "PetType", "methods": ["<init>"], "parentAppName": "petclinic-demo" },
+                          { "identifier": "PetTypeFormatter", "methods": ["parse"], "parentAppName": "petclinic-demo" }
+                        ],
+                        "subpackages": []
+                      },
+                      {
+                        "name": "vet",
+                        "classes": [
+                          {
+                            "identifier": "Vet",
+                            "methods": ["getSpecialties", "getSpecialtiesInternal", "getNrOfSpecialties", "<init>"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "VetController",
+                            "methods": ["addPaginationModel", "findPaginated", "showVetList"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "Vets",
+                            "methods": ["getVetList", "<init>"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          { "identifier": "Specialty", "methods": ["<init>"], "parentAppName": "petclinic-demo" }
+                        ],
+                        "subpackages": []
+                      },
+                      {
+                        "name": "system",
+                        "classes": [
+                          {
+                            "identifier": "WelcomeController",
+                            "methods": ["welcome"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "CrashController",
+                            "methods": ["triggerException"],
+                            "parentAppName": "petclinic-demo"
+                          }
+                        ],
+                        "subpackages": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "web",
+                "classes": [],
+                "subpackages": [
+                  {
+                    "name": "filter",
+                    "classes": [
+                      {
+                        "identifier": "OncePerRequestFilter",
+                        "methods": ["doFilter(ServletRequest, ServletResponse, FilterChain)"],
+                        "parentAppName": "petclinic-demo"
+                      }
+                    ],
+                    "subpackages": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "com",
+        "classes": [],
+        "subpackages": [
+          {
+            "name": "zaxxer",
+            "classes": [],
+            "subpackages": [
+              {
+                "name": "hikari",
+                "classes": [],
+                "subpackages": [
+                  {
+                    "name": "pool",
+                    "classes": [
+                      {
+                        "identifier": "HikariProxyPreparedStatement",
+                        "methods": ["executeUpdate()", "executeQuery()"],
+                        "parentAppName": "petclinic-demo"
+                      }
+                    ],
+                    "subpackages": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "entryPointFqn": "org.springframework.samples.petclinic.model.NamedEntity",
+    "classes": [
+      {
+        "identifier": "NamedEntity",
+        "methods": ["setName", "toString", "<init>", "getName"],
+        "parentAppName": "petclinic-demo"
+      },
+      {
+        "identifier": "BaseEntity",
+        "methods": ["isNew", "setId", "<init>", "getId"],
+        "parentAppName": "petclinic-demo"
+      },
+      {
+        "identifier": "Person",
+        "methods": ["getFirstName", "setFirstName", "getLastName", "<init>", "setLastName"],
+        "parentAppName": "petclinic-demo"
+      },
+      {
+        "identifier": "OwnerController",
+        "methods": [
+          "findPaginatedForOwnersLastName",
+          "findOwner",
+          "initCreationForm",
+          "processUpdateOwnerForm",
+          "processCreationForm",
+          "setAllowedFields",
+          "addPaginationModel",
+          "initFindForm",
+          "processFindForm",
+          "showOwner",
+          "initUpdateOwnerForm"
+        ],
+        "parentAppName": "petclinic-demo"
+      },
+      {
+        "identifier": "Owner",
+        "methods": [
+          "getTelephone",
+          "addPet",
+          "getCity",
+          "setTelephone",
+          "setAddress",
+          "addVisit",
+          "setCity",
+          "<init>",
+          "getAddress",
+          "getPets",
+          "getPet"
+        ],
+        "parentAppName": "petclinic-demo"
+      },
+      {
+        "identifier": "Pet",
+        "methods": ["setBirthDate", "getType", "addVisit", "setType", "getBirthDate", "<init>", "getVisits"],
+        "parentAppName": "petclinic-demo"
+      },
+      {
+        "identifier": "Visit",
+        "methods": ["getDate", "getDescription", "setDescription", "<init>", "setDate"],
+        "parentAppName": "petclinic-demo"
+      },
+      {
+        "identifier": "VisitController",
+        "methods": ["initNewVisitForm", "processNewVisitForm", "setAllowedFields", "loadPetWithVisit"],
+        "parentAppName": "petclinic-demo"
+      },
+      {
+        "identifier": "PetController",
+        "methods": [
+          "findOwner",
+          "findPet",
+          "initCreationForm",
+          "populatePetTypes",
+          "initPetBinder",
+          "processCreationForm",
+          "initOwnerBinder"
+        ],
+        "parentAppName": "petclinic-demo"
+      },
+      { "identifier": "PetType", "methods": ["<init>"], "parentAppName": "petclinic-demo" },
+      { "identifier": "PetTypeFormatter", "methods": ["parse"], "parentAppName": "petclinic-demo" },
+      {
+        "identifier": "Vet",
+        "methods": ["getSpecialties", "getSpecialtiesInternal", "getNrOfSpecialties", "<init>"],
+        "parentAppName": "petclinic-demo"
+      },
+      {
+        "identifier": "VetController",
+        "methods": ["addPaginationModel", "findPaginated", "showVetList"],
+        "parentAppName": "petclinic-demo"
+      },
+      { "identifier": "Vets", "methods": ["getVetList", "<init>"], "parentAppName": "petclinic-demo" },
+      { "identifier": "Specialty", "methods": ["<init>"], "parentAppName": "petclinic-demo" },
+      { "identifier": "WelcomeController", "methods": ["welcome"], "parentAppName": "petclinic-demo" },
+      { "identifier": "CrashController", "methods": ["triggerException"], "parentAppName": "petclinic-demo" },
+      {
+        "identifier": "OncePerRequestFilter",
+        "methods": ["doFilter(ServletRequest, ServletResponse, FilterChain)"],
+        "parentAppName": "petclinic-demo"
+      },
+      {
+        "identifier": "HikariProxyPreparedStatement",
+        "methods": ["executeUpdate()", "executeQuery()"],
+        "parentAppName": "petclinic-demo"
+      }
+    ],
+    "packages": [
+      {
+        "name": "model",
+        "classes": [
+          {
+            "identifier": "NamedEntity",
+            "methods": ["setName", "toString", "<init>", "getName"],
+            "parentAppName": "petclinic-demo"
+          },
+          {
+            "identifier": "BaseEntity",
+            "methods": ["isNew", "setId", "<init>", "getId"],
+            "parentAppName": "petclinic-demo"
+          },
+          {
+            "identifier": "Person",
+            "methods": ["getFirstName", "setFirstName", "getLastName", "<init>", "setLastName"],
+            "parentAppName": "petclinic-demo"
+          }
+        ],
+        "subpackages": []
+      },
+      {
+        "name": "owner",
+        "classes": [
+          {
+            "identifier": "OwnerController",
+            "methods": [
+              "findPaginatedForOwnersLastName",
+              "findOwner",
+              "initCreationForm",
+              "processUpdateOwnerForm",
+              "processCreationForm",
+              "setAllowedFields",
+              "addPaginationModel",
+              "initFindForm",
+              "processFindForm",
+              "showOwner",
+              "initUpdateOwnerForm"
+            ],
+            "parentAppName": "petclinic-demo"
+          },
+          {
+            "identifier": "Owner",
+            "methods": [
+              "getTelephone",
+              "addPet",
+              "getCity",
+              "setTelephone",
+              "setAddress",
+              "addVisit",
+              "setCity",
+              "<init>",
+              "getAddress",
+              "getPets",
+              "getPet"
+            ],
+            "parentAppName": "petclinic-demo"
+          },
+          {
+            "identifier": "Pet",
+            "methods": ["setBirthDate", "getType", "addVisit", "setType", "getBirthDate", "<init>", "getVisits"],
+            "parentAppName": "petclinic-demo"
+          },
+          {
+            "identifier": "Visit",
+            "methods": ["getDate", "getDescription", "setDescription", "<init>", "setDate"],
+            "parentAppName": "petclinic-demo"
+          },
+          {
+            "identifier": "VisitController",
+            "methods": ["initNewVisitForm", "processNewVisitForm", "setAllowedFields", "loadPetWithVisit"],
+            "parentAppName": "petclinic-demo"
+          },
+          {
+            "identifier": "PetController",
+            "methods": [
+              "findOwner",
+              "findPet",
+              "initCreationForm",
+              "populatePetTypes",
+              "initPetBinder",
+              "processCreationForm",
+              "initOwnerBinder"
+            ],
+            "parentAppName": "petclinic-demo"
+          },
+          { "identifier": "PetType", "methods": ["<init>"], "parentAppName": "petclinic-demo" },
+          { "identifier": "PetTypeFormatter", "methods": ["parse"], "parentAppName": "petclinic-demo" }
+        ],
+        "subpackages": []
+      },
+      {
+        "name": "vet",
+        "classes": [
+          {
+            "identifier": "Vet",
+            "methods": ["getSpecialties", "getSpecialtiesInternal", "getNrOfSpecialties", "<init>"],
+            "parentAppName": "petclinic-demo"
+          },
+          {
+            "identifier": "VetController",
+            "methods": ["addPaginationModel", "findPaginated", "showVetList"],
+            "parentAppName": "petclinic-demo"
+          },
+          { "identifier": "Vets", "methods": ["getVetList", "<init>"], "parentAppName": "petclinic-demo" },
+          { "identifier": "Specialty", "methods": ["<init>"], "parentAppName": "petclinic-demo" }
+        ],
+        "subpackages": []
+      },
+      {
+        "name": "system",
+        "classes": [
+          { "identifier": "WelcomeController", "methods": ["welcome"], "parentAppName": "petclinic-demo" },
+          { "identifier": "CrashController", "methods": ["triggerException"], "parentAppName": "petclinic-demo" }
+        ],
+        "subpackages": []
+      },
+      {
+        "name": "petclinic",
+        "classes": [],
+        "subpackages": [
+          {
+            "name": "model",
+            "classes": [
+              {
+                "identifier": "NamedEntity",
+                "methods": ["setName", "toString", "<init>", "getName"],
+                "parentAppName": "petclinic-demo"
+              },
+              {
+                "identifier": "BaseEntity",
+                "methods": ["isNew", "setId", "<init>", "getId"],
+                "parentAppName": "petclinic-demo"
+              },
+              {
+                "identifier": "Person",
+                "methods": ["getFirstName", "setFirstName", "getLastName", "<init>", "setLastName"],
+                "parentAppName": "petclinic-demo"
+              }
+            ],
+            "subpackages": []
+          },
+          {
+            "name": "owner",
+            "classes": [
+              {
+                "identifier": "OwnerController",
+                "methods": [
+                  "findPaginatedForOwnersLastName",
+                  "findOwner",
+                  "initCreationForm",
+                  "processUpdateOwnerForm",
+                  "processCreationForm",
+                  "setAllowedFields",
+                  "addPaginationModel",
+                  "initFindForm",
+                  "processFindForm",
+                  "showOwner",
+                  "initUpdateOwnerForm"
+                ],
+                "parentAppName": "petclinic-demo"
+              },
+              {
+                "identifier": "Owner",
+                "methods": [
+                  "getTelephone",
+                  "addPet",
+                  "getCity",
+                  "setTelephone",
+                  "setAddress",
+                  "addVisit",
+                  "setCity",
+                  "<init>",
+                  "getAddress",
+                  "getPets",
+                  "getPet"
+                ],
+                "parentAppName": "petclinic-demo"
+              },
+              {
+                "identifier": "Pet",
+                "methods": ["setBirthDate", "getType", "addVisit", "setType", "getBirthDate", "<init>", "getVisits"],
+                "parentAppName": "petclinic-demo"
+              },
+              {
+                "identifier": "Visit",
+                "methods": ["getDate", "getDescription", "setDescription", "<init>", "setDate"],
+                "parentAppName": "petclinic-demo"
+              },
+              {
+                "identifier": "VisitController",
+                "methods": ["initNewVisitForm", "processNewVisitForm", "setAllowedFields", "loadPetWithVisit"],
+                "parentAppName": "petclinic-demo"
+              },
+              {
+                "identifier": "PetController",
+                "methods": [
+                  "findOwner",
+                  "findPet",
+                  "initCreationForm",
+                  "populatePetTypes",
+                  "initPetBinder",
+                  "processCreationForm",
+                  "initOwnerBinder"
+                ],
+                "parentAppName": "petclinic-demo"
+              },
+              { "identifier": "PetType", "methods": ["<init>"], "parentAppName": "petclinic-demo" },
+              { "identifier": "PetTypeFormatter", "methods": ["parse"], "parentAppName": "petclinic-demo" }
+            ],
+            "subpackages": []
+          },
+          {
+            "name": "vet",
+            "classes": [
+              {
+                "identifier": "Vet",
+                "methods": ["getSpecialties", "getSpecialtiesInternal", "getNrOfSpecialties", "<init>"],
+                "parentAppName": "petclinic-demo"
+              },
+              {
+                "identifier": "VetController",
+                "methods": ["addPaginationModel", "findPaginated", "showVetList"],
+                "parentAppName": "petclinic-demo"
+              },
+              { "identifier": "Vets", "methods": ["getVetList", "<init>"], "parentAppName": "petclinic-demo" },
+              { "identifier": "Specialty", "methods": ["<init>"], "parentAppName": "petclinic-demo" }
+            ],
+            "subpackages": []
+          },
+          {
+            "name": "system",
+            "classes": [
+              { "identifier": "WelcomeController", "methods": ["welcome"], "parentAppName": "petclinic-demo" },
+              { "identifier": "CrashController", "methods": ["triggerException"], "parentAppName": "petclinic-demo" }
+            ],
+            "subpackages": []
+          }
+        ]
+      },
+      {
+        "name": "samples",
+        "classes": [],
+        "subpackages": [
+          {
+            "name": "petclinic",
+            "classes": [],
+            "subpackages": [
+              {
+                "name": "model",
+                "classes": [
+                  {
+                    "identifier": "NamedEntity",
+                    "methods": ["setName", "toString", "<init>", "getName"],
+                    "parentAppName": "petclinic-demo"
+                  },
+                  {
+                    "identifier": "BaseEntity",
+                    "methods": ["isNew", "setId", "<init>", "getId"],
+                    "parentAppName": "petclinic-demo"
+                  },
+                  {
+                    "identifier": "Person",
+                    "methods": ["getFirstName", "setFirstName", "getLastName", "<init>", "setLastName"],
+                    "parentAppName": "petclinic-demo"
+                  }
+                ],
+                "subpackages": []
+              },
+              {
+                "name": "owner",
+                "classes": [
+                  {
+                    "identifier": "OwnerController",
+                    "methods": [
+                      "findPaginatedForOwnersLastName",
+                      "findOwner",
+                      "initCreationForm",
+                      "processUpdateOwnerForm",
+                      "processCreationForm",
+                      "setAllowedFields",
+                      "addPaginationModel",
+                      "initFindForm",
+                      "processFindForm",
+                      "showOwner",
+                      "initUpdateOwnerForm"
+                    ],
+                    "parentAppName": "petclinic-demo"
+                  },
+                  {
+                    "identifier": "Owner",
+                    "methods": [
+                      "getTelephone",
+                      "addPet",
+                      "getCity",
+                      "setTelephone",
+                      "setAddress",
+                      "addVisit",
+                      "setCity",
+                      "<init>",
+                      "getAddress",
+                      "getPets",
+                      "getPet"
+                    ],
+                    "parentAppName": "petclinic-demo"
+                  },
+                  {
+                    "identifier": "Pet",
+                    "methods": [
+                      "setBirthDate",
+                      "getType",
+                      "addVisit",
+                      "setType",
+                      "getBirthDate",
+                      "<init>",
+                      "getVisits"
+                    ],
+                    "parentAppName": "petclinic-demo"
+                  },
+                  {
+                    "identifier": "Visit",
+                    "methods": ["getDate", "getDescription", "setDescription", "<init>", "setDate"],
+                    "parentAppName": "petclinic-demo"
+                  },
+                  {
+                    "identifier": "VisitController",
+                    "methods": ["initNewVisitForm", "processNewVisitForm", "setAllowedFields", "loadPetWithVisit"],
+                    "parentAppName": "petclinic-demo"
+                  },
+                  {
+                    "identifier": "PetController",
+                    "methods": [
+                      "findOwner",
+                      "findPet",
+                      "initCreationForm",
+                      "populatePetTypes",
+                      "initPetBinder",
+                      "processCreationForm",
+                      "initOwnerBinder"
+                    ],
+                    "parentAppName": "petclinic-demo"
+                  },
+                  { "identifier": "PetType", "methods": ["<init>"], "parentAppName": "petclinic-demo" },
+                  { "identifier": "PetTypeFormatter", "methods": ["parse"], "parentAppName": "petclinic-demo" }
+                ],
+                "subpackages": []
+              },
+              {
+                "name": "vet",
+                "classes": [
+                  {
+                    "identifier": "Vet",
+                    "methods": ["getSpecialties", "getSpecialtiesInternal", "getNrOfSpecialties", "<init>"],
+                    "parentAppName": "petclinic-demo"
+                  },
+                  {
+                    "identifier": "VetController",
+                    "methods": ["addPaginationModel", "findPaginated", "showVetList"],
+                    "parentAppName": "petclinic-demo"
+                  },
+                  { "identifier": "Vets", "methods": ["getVetList", "<init>"], "parentAppName": "petclinic-demo" },
+                  { "identifier": "Specialty", "methods": ["<init>"], "parentAppName": "petclinic-demo" }
+                ],
+                "subpackages": []
+              },
+              {
+                "name": "system",
+                "classes": [
+                  { "identifier": "WelcomeController", "methods": ["welcome"], "parentAppName": "petclinic-demo" },
+                  {
+                    "identifier": "CrashController",
+                    "methods": ["triggerException"],
+                    "parentAppName": "petclinic-demo"
+                  }
+                ],
+                "subpackages": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "filter",
+        "classes": [
+          {
+            "identifier": "OncePerRequestFilter",
+            "methods": ["doFilter(ServletRequest, ServletResponse, FilterChain)"],
+            "parentAppName": "petclinic-demo"
+          }
+        ],
+        "subpackages": []
+      },
+      {
+        "name": "web",
+        "classes": [],
+        "subpackages": [
+          {
+            "name": "filter",
+            "classes": [
+              {
+                "identifier": "OncePerRequestFilter",
+                "methods": ["doFilter(ServletRequest, ServletResponse, FilterChain)"],
+                "parentAppName": "petclinic-demo"
+              }
+            ],
+            "subpackages": []
+          }
+        ]
+      },
+      {
+        "name": "springframework",
+        "classes": [],
+        "subpackages": [
+          {
+            "name": "samples",
+            "classes": [],
+            "subpackages": [
+              {
+                "name": "petclinic",
+                "classes": [],
+                "subpackages": [
+                  {
+                    "name": "model",
+                    "classes": [
+                      {
+                        "identifier": "NamedEntity",
+                        "methods": ["setName", "toString", "<init>", "getName"],
+                        "parentAppName": "petclinic-demo"
+                      },
+                      {
+                        "identifier": "BaseEntity",
+                        "methods": ["isNew", "setId", "<init>", "getId"],
+                        "parentAppName": "petclinic-demo"
+                      },
+                      {
+                        "identifier": "Person",
+                        "methods": ["getFirstName", "setFirstName", "getLastName", "<init>", "setLastName"],
+                        "parentAppName": "petclinic-demo"
+                      }
+                    ],
+                    "subpackages": []
+                  },
+                  {
+                    "name": "owner",
+                    "classes": [
+                      {
+                        "identifier": "OwnerController",
+                        "methods": [
+                          "findPaginatedForOwnersLastName",
+                          "findOwner",
+                          "initCreationForm",
+                          "processUpdateOwnerForm",
+                          "processCreationForm",
+                          "setAllowedFields",
+                          "addPaginationModel",
+                          "initFindForm",
+                          "processFindForm",
+                          "showOwner",
+                          "initUpdateOwnerForm"
+                        ],
+                        "parentAppName": "petclinic-demo"
+                      },
+                      {
+                        "identifier": "Owner",
+                        "methods": [
+                          "getTelephone",
+                          "addPet",
+                          "getCity",
+                          "setTelephone",
+                          "setAddress",
+                          "addVisit",
+                          "setCity",
+                          "<init>",
+                          "getAddress",
+                          "getPets",
+                          "getPet"
+                        ],
+                        "parentAppName": "petclinic-demo"
+                      },
+                      {
+                        "identifier": "Pet",
+                        "methods": [
+                          "setBirthDate",
+                          "getType",
+                          "addVisit",
+                          "setType",
+                          "getBirthDate",
+                          "<init>",
+                          "getVisits"
+                        ],
+                        "parentAppName": "petclinic-demo"
+                      },
+                      {
+                        "identifier": "Visit",
+                        "methods": ["getDate", "getDescription", "setDescription", "<init>", "setDate"],
+                        "parentAppName": "petclinic-demo"
+                      },
+                      {
+                        "identifier": "VisitController",
+                        "methods": ["initNewVisitForm", "processNewVisitForm", "setAllowedFields", "loadPetWithVisit"],
+                        "parentAppName": "petclinic-demo"
+                      },
+                      {
+                        "identifier": "PetController",
+                        "methods": [
+                          "findOwner",
+                          "findPet",
+                          "initCreationForm",
+                          "populatePetTypes",
+                          "initPetBinder",
+                          "processCreationForm",
+                          "initOwnerBinder"
+                        ],
+                        "parentAppName": "petclinic-demo"
+                      },
+                      { "identifier": "PetType", "methods": ["<init>"], "parentAppName": "petclinic-demo" },
+                      { "identifier": "PetTypeFormatter", "methods": ["parse"], "parentAppName": "petclinic-demo" }
+                    ],
+                    "subpackages": []
+                  },
+                  {
+                    "name": "vet",
+                    "classes": [
+                      {
+                        "identifier": "Vet",
+                        "methods": ["getSpecialties", "getSpecialtiesInternal", "getNrOfSpecialties", "<init>"],
+                        "parentAppName": "petclinic-demo"
+                      },
+                      {
+                        "identifier": "VetController",
+                        "methods": ["addPaginationModel", "findPaginated", "showVetList"],
+                        "parentAppName": "petclinic-demo"
+                      },
+                      { "identifier": "Vets", "methods": ["getVetList", "<init>"], "parentAppName": "petclinic-demo" },
+                      { "identifier": "Specialty", "methods": ["<init>"], "parentAppName": "petclinic-demo" }
+                    ],
+                    "subpackages": []
+                  },
+                  {
+                    "name": "system",
+                    "classes": [
+                      { "identifier": "WelcomeController", "methods": ["welcome"], "parentAppName": "petclinic-demo" },
+                      {
+                        "identifier": "CrashController",
+                        "methods": ["triggerException"],
+                        "parentAppName": "petclinic-demo"
+                      }
+                    ],
+                    "subpackages": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "web",
+            "classes": [],
+            "subpackages": [
+              {
+                "name": "filter",
+                "classes": [
+                  {
+                    "identifier": "OncePerRequestFilter",
+                    "methods": ["doFilter(ServletRequest, ServletResponse, FilterChain)"],
+                    "parentAppName": "petclinic-demo"
+                  }
+                ],
+                "subpackages": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "org",
+        "classes": [],
+        "subpackages": [
+          {
+            "name": "springframework",
+            "classes": [],
+            "subpackages": [
+              {
+                "name": "samples",
+                "classes": [],
+                "subpackages": [
+                  {
+                    "name": "petclinic",
+                    "classes": [],
+                    "subpackages": [
+                      {
+                        "name": "model",
+                        "classes": [
+                          {
+                            "identifier": "NamedEntity",
+                            "methods": ["setName", "toString", "<init>", "getName"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "BaseEntity",
+                            "methods": ["isNew", "setId", "<init>", "getId"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "Person",
+                            "methods": ["getFirstName", "setFirstName", "getLastName", "<init>", "setLastName"],
+                            "parentAppName": "petclinic-demo"
+                          }
+                        ],
+                        "subpackages": []
+                      },
+                      {
+                        "name": "owner",
+                        "classes": [
+                          {
+                            "identifier": "OwnerController",
+                            "methods": [
+                              "findPaginatedForOwnersLastName",
+                              "findOwner",
+                              "initCreationForm",
+                              "processUpdateOwnerForm",
+                              "processCreationForm",
+                              "setAllowedFields",
+                              "addPaginationModel",
+                              "initFindForm",
+                              "processFindForm",
+                              "showOwner",
+                              "initUpdateOwnerForm"
+                            ],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "Owner",
+                            "methods": [
+                              "getTelephone",
+                              "addPet",
+                              "getCity",
+                              "setTelephone",
+                              "setAddress",
+                              "addVisit",
+                              "setCity",
+                              "<init>",
+                              "getAddress",
+                              "getPets",
+                              "getPet"
+                            ],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "Pet",
+                            "methods": [
+                              "setBirthDate",
+                              "getType",
+                              "addVisit",
+                              "setType",
+                              "getBirthDate",
+                              "<init>",
+                              "getVisits"
+                            ],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "Visit",
+                            "methods": ["getDate", "getDescription", "setDescription", "<init>", "setDate"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "VisitController",
+                            "methods": [
+                              "initNewVisitForm",
+                              "processNewVisitForm",
+                              "setAllowedFields",
+                              "loadPetWithVisit"
+                            ],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "PetController",
+                            "methods": [
+                              "findOwner",
+                              "findPet",
+                              "initCreationForm",
+                              "populatePetTypes",
+                              "initPetBinder",
+                              "processCreationForm",
+                              "initOwnerBinder"
+                            ],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          { "identifier": "PetType", "methods": ["<init>"], "parentAppName": "petclinic-demo" },
+                          { "identifier": "PetTypeFormatter", "methods": ["parse"], "parentAppName": "petclinic-demo" }
+                        ],
+                        "subpackages": []
+                      },
+                      {
+                        "name": "vet",
+                        "classes": [
+                          {
+                            "identifier": "Vet",
+                            "methods": ["getSpecialties", "getSpecialtiesInternal", "getNrOfSpecialties", "<init>"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "VetController",
+                            "methods": ["addPaginationModel", "findPaginated", "showVetList"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "Vets",
+                            "methods": ["getVetList", "<init>"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          { "identifier": "Specialty", "methods": ["<init>"], "parentAppName": "petclinic-demo" }
+                        ],
+                        "subpackages": []
+                      },
+                      {
+                        "name": "system",
+                        "classes": [
+                          {
+                            "identifier": "WelcomeController",
+                            "methods": ["welcome"],
+                            "parentAppName": "petclinic-demo"
+                          },
+                          {
+                            "identifier": "CrashController",
+                            "methods": ["triggerException"],
+                            "parentAppName": "petclinic-demo"
+                          }
+                        ],
+                        "subpackages": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "web",
+                "classes": [],
+                "subpackages": [
+                  {
+                    "name": "filter",
+                    "classes": [
+                      {
+                        "identifier": "OncePerRequestFilter",
+                        "methods": ["doFilter(ServletRequest, ServletResponse, FilterChain)"],
+                        "parentAppName": "petclinic-demo"
+                      }
+                    ],
+                    "subpackages": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "pool",
+        "classes": [
+          {
+            "identifier": "HikariProxyPreparedStatement",
+            "methods": ["executeUpdate()", "executeQuery()"],
+            "parentAppName": "petclinic-demo"
+          }
+        ],
+        "subpackages": []
+      },
+      {
+        "name": "hikari",
+        "classes": [],
+        "subpackages": [
+          {
+            "name": "pool",
+            "classes": [
+              {
+                "identifier": "HikariProxyPreparedStatement",
+                "methods": ["executeUpdate()", "executeQuery()"],
+                "parentAppName": "petclinic-demo"
+              }
+            ],
+            "subpackages": []
+          }
+        ]
+      },
+      {
+        "name": "zaxxer",
+        "classes": [],
+        "subpackages": [
+          {
+            "name": "hikari",
+            "classes": [],
+            "subpackages": [
+              {
+                "name": "pool",
+                "classes": [
+                  {
+                    "identifier": "HikariProxyPreparedStatement",
+                    "methods": ["executeUpdate()", "executeQuery()"],
+                    "parentAppName": "petclinic-demo"
+                  }
+                ],
+                "subpackages": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "com",
+        "classes": [],
+        "subpackages": [
+          {
+            "name": "zaxxer",
+            "classes": [],
+            "subpackages": [
+              {
+                "name": "hikari",
+                "classes": [],
+                "subpackages": [
+                  {
+                    "name": "pool",
+                    "classes": [
+                      {
+                        "identifier": "HikariProxyPreparedStatement",
+                        "methods": ["executeUpdate()", "executeQuery()"],
+                        "parentAppName": "petclinic-demo"
+                      }
+                    ],
+                    "subpackages": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "methods": [
+      "setName",
+      "toString",
+      "<init>",
+      "getName",
+      "isNew",
+      "setId",
+      "getId",
+      "getFirstName",
+      "setFirstName",
+      "getLastName",
+      "setLastName",
+      "findPaginatedForOwnersLastName",
+      "findOwner",
+      "initCreationForm",
+      "processUpdateOwnerForm",
+      "processCreationForm",
+      "setAllowedFields",
+      "addPaginationModel",
+      "initFindForm",
+      "processFindForm",
+      "showOwner",
+      "initUpdateOwnerForm",
+      "getTelephone",
+      "addPet",
+      "getCity",
+      "setTelephone",
+      "setAddress",
+      "addVisit",
+      "setCity",
+      "getAddress",
+      "getPets",
+      "getPet",
+      "setBirthDate",
+      "getType",
+      "setType",
+      "getBirthDate",
+      "getVisits",
+      "getDate",
+      "getDescription",
+      "setDescription",
+      "setDate",
+      "initNewVisitForm",
+      "processNewVisitForm",
+      "loadPetWithVisit",
+      "findPet",
+      "populatePetTypes",
+      "initPetBinder",
+      "initOwnerBinder",
+      "parse",
+      "getSpecialties",
+      "getSpecialtiesInternal",
+      "getNrOfSpecialties",
+      "findPaginated",
+      "showVetList",
+      "getVetList",
+      "welcome",
+      "triggerException",
+      "doFilter(ServletRequest, ServletResponse, FilterChain)",
+      "executeUpdate()",
+      "executeQuery()"
+    ]
+  }
+]
