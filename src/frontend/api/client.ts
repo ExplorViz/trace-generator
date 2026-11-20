@@ -61,7 +61,7 @@ export class ApiClient {
    * Generate and export trace
    */
   async generateTrace(params: TraceGenerationRequest): Promise<void> {
-    // Convert customAttributes to key_customAttributeX format
+    // Convert attributes to key_customAttributeX / key_resourceAttributeX format
     const body: any = {
       targetHostname: params.targetHostname,
       targetPort: params.targetPort,
@@ -74,12 +74,14 @@ export class ApiClient {
       traceSeed: params.traceSeed,
     };
 
-    let attrCounter = 1;
-    for (const [key, value] of Object.entries(params.customAttributes)) {
-      body[`key_customAttribute${attrCounter}`] = key;
-      body[`value_customAttribute${attrCounter}`] = value;
-      attrCounter++;
-    }
+    const addAttributes = (name: string, attributes: Record<string, string> = {}) => {
+      Object.entries(attributes).forEach(([key, value], idx) => {
+        body[`key_${name}${idx + 1}`] = key;
+        body[`value_${name}${idx + 1}`] = value;
+      });
+    };
+    addAttributes('customAttribute', params.customAttributes);
+    addAttributes('resourceAttribute', params.resourceAttributes);
 
     const response = await fetch(`${API_BASE_URL}/traces`, {
       method: 'POST',

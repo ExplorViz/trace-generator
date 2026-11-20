@@ -8,6 +8,20 @@ The goal is to easily generate synthetic telemetry data for software systems of 
 is achieved by first generating fake class-based application structures and then generating traces
 upon those structures in a randomized manner.
 
+## Generated telemetry
+
+Traces follow the [OpenTelemetry semantic conventions](https://opentelemetry.io/docs/specs/semconv/)
+1.45.0:
+
+- Each generated application is a service with its own resource, carrying `service.name`,
+  `service.instance.id`, `telemetry.sdk.name`, `telemetry.sdk.language` (`java`),
+  `telemetry.sdk.version`, `host.name` and `host.ip`. Further resource attributes, such as the
+  ExplorViz landscape token (`explorviz.token.id`, `explorviz.token.secret`), can be set in the
+  form.
+- Each span represents a method call and carries its fully-qualified name as `code.function.name`.
+- The entry call and calls into another application are `SERVER` spans, all other calls are
+  `INTERNAL` spans.
+
 For development instructions, continue reading below. If you just want to run the tool locally, we
 recommend using the [pre-built Docker image](https://hub.docker.com/r/explorviz/trace-generator).
 

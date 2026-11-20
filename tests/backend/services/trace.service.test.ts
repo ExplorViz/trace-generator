@@ -42,7 +42,7 @@ vi.mock('../../../src/backend/generation', () => ({
 // Mock utils
 vi.mock('../../../src/backend/utils', () => ({
   getHostname: vi.fn(() => 'test-host'),
-  getHostIP: vi.fn(() => '192.168.1.1'),
+  getHostIPs: vi.fn(() => ['192.168.1.1', 'fe80::1']),
   isValidInteger: vi.fn((str: string) => {
     const num = parseInt(str, 10);
     return !isNaN(num) && Number.isInteger(num) && str === num.toString();
@@ -105,6 +105,31 @@ describe('TraceService', () => {
       await expect(traceService.generateAndExportTrace(request)).resolves.toBeUndefined();
       expect(traceExporter.setUrl).toHaveBeenCalledWith('localhost', 4317);
       expect(traceExporter.writeTrace).toHaveBeenCalled();
+    });
+
+    it('should describe the host with resource attributes instead of span attributes', async () => {
+      const { generateFakeTrace } = await import('../../../src/backend/generation');
+      const request: TraceGenerationRequest = {
+        targetHostname: 'localhost',
+        targetPort: 4317,
+        duration: 1000,
+        callCount: 10,
+        maxCallDepth: 5,
+        communicationStyle: 'cohesive',
+        allowCyclicCalls: false,
+        customAttributes: { env: 'production' },
+        resourceAttributes: { 'explorviz.token.id': 'token', 'host.name': 'custom-host' },
+      };
+
+      await traceService.generateAndExportTrace(request);
+
+      const traceParams = vi.mocked(generateFakeTrace).mock.lastCall?.[1];
+      expect(traceParams?.fixedAttributes).toEqual({ env: 'production' });
+      expect(traceExporter.writeTrace).toHaveBeenLastCalledWith(expect.anything(), {
+        'host.name': 'custom-host',
+        'host.ip': ['192.168.1.1', 'fe80::1'],
+        'explorviz.token.id': 'token',
+      });
     });
 
     it('should throw error when no landscape exists', async () => {
@@ -221,6 +246,31 @@ describe('TraceService', () => {
   });
 
   describe('parseTraceRequest', () => {
+    it('should parse span and resource attributes separately', () => {
+      const body = {
+        targetHostname: 'localhost',
+        targetPort: '4317',
+        duration: '1000',
+        callCount: '10',
+        maxCallDepth: '5',
+        communicationStyle: 'cohesive',
+        key_customAttribute1: 'env',
+        value_customAttribute1: 'production',
+        key_resourceAttribute1: 'explorviz.token.id',
+        value_resourceAttribute1: 'mytokenvalue',
+        key_resourceAttribute2: 'service.instance.id',
+        value_resourceAttribute2: 'instance-1',
+      };
+
+      const result = traceService.parseTraceRequest(body, constants.COMMUNICATION_STYLE_NAMES);
+
+      expect(result.customAttributes).toEqual({ env: 'production' });
+      expect(result.resourceAttributes).toEqual({
+        'explorviz.token.id': 'mytokenvalue',
+        'service.instance.id': 'instance-1',
+      });
+    });
+
     it('should parse valid request body', () => {
       const body = {
         targetHostname: 'localhost',

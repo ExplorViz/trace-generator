@@ -1,10 +1,11 @@
 import { Attributes } from '@opentelemetry/api';
+import { ATTR_HOST_IP, ATTR_HOST_NAME } from '../semconv';
 import { TraceGenerationRequest } from '../shared/types';
 import { constants } from '../constants';
 import { CommunicationStyle, generateFakeTrace, TraceGenerationParameters } from '../generation';
 import { LandscapeStore } from '../landscape';
 import { FakeTraceExporter } from '../tracing';
-import { getHostIP, getHostname, isValidInteger } from '../utils';
+import { getHostIPs, getHostname, isValidInteger } from '../utils';
 
 export class TraceService {
   private landscapeStore: LandscapeStore;
@@ -34,7 +35,22 @@ export class TraceService {
 
     // Export trace
     this.traceExporter.setUrl(request.targetHostname, request.targetPort);
-    await this.traceExporter.writeTrace(trace);
+    await this.traceExporter.writeTrace(trace, this.buildResourceAttributes(request));
+  }
+
+  /**
+   * Build the resource attributes shared by all services of the trace. Describing the host is the
+   * resource's responsibility according to the OpenTelemetry semantic conventions, not the span's.
+   */
+  private buildResourceAttributes(request: TraceGenerationRequest): Attributes {
+    const resourceAttributes: Attributes = {
+      [ATTR_HOST_NAME]: getHostname(),
+    };
+    const hostIPs = getHostIPs();
+    if (hostIPs.length > 0) {
+      resourceAttributes[ATTR_HOST_IP] = hostIPs;
+    }
+    return { ...resourceAttributes, ...request.resourceAttributes };
   }
 
   /**
@@ -74,11 +90,7 @@ export class TraceService {
       communicationStyle,
       allowCyclicCalls: request.allowCyclicCalls,
       visitAllMethods: request.visitAllMethods || false,
-      fixedAttributes: {
-        ...request.customAttributes,
-        host: getHostname(),
-        host_address: getHostIP(),
-      } as Attributes,
+      fixedAttributes: { ...request.customAttributes },
       seed:
         request.traceSeed !== undefined && isValidInteger(String(request.traceSeed))
           ? parseInt(String(request.traceSeed))
@@ -110,18 +122,8 @@ export class TraceService {
       throw new Error(`Unknown communication style ${body.communicationStyle}`);
     }
 
-    // Parse custom attributes
-    const customAttributes: Record<string, string> = {};
-    let customAttrCounter = 1;
-
-    while (`key_customAttribute${customAttrCounter}` in body && `value_customAttribute${customAttrCounter}` in body) {
-      const key = body[`key_customAttribute${customAttrCounter}`];
-      const val = body[`value_customAttribute${customAttrCounter}`];
-      if (typeof key === 'string' && typeof val === 'string') {
-        customAttributes[key] = val;
-      }
-      customAttrCounter++;
-    }
+    const customAttributes = this.parseAttributes(body, 'customAttribute');
+    const resourceAttributes = this.parseAttributes(body, 'resourceAttribute');
 
     return {
       targetHostname: body.targetHostname,
@@ -135,6 +137,22 @@ export class TraceService {
       traceSeed:
         body.traceSeed !== undefined && isValidInteger(String(body.traceSeed)) ? parseInt(body.traceSeed) : undefined,
       customAttributes,
+      resourceAttributes,
     };
+  }
+
+  /**
+   * Parse attributes given as numbered `key_<name>N` and `value_<name>N` fields, starting with N = 1
+   */
+  private parseAttributes(body: any, name: string): Record<string, string> {
+    const attributes: Record<string, string> = {};
+    for (let i = 1; `key_${name}${i}` in body && `value_${name}${i}` in body; i++) {
+      const key = body[`key_${name}${i}`];
+      const val = body[`value_${name}${i}`];
+      if (typeof key === 'string' && typeof val === 'string') {
+        attributes[key] = val;
+      }
+    }
+    return attributes;
   }
 }

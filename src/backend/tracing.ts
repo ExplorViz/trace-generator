@@ -1,17 +1,28 @@
-import { Span, SpanOptions, Attributes } from '@opentelemetry/api';
+import { randomUUID } from 'crypto';
+import { Attributes, HrTime, Span, SpanKind, SpanOptions } from '@opentelemetry/api';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { ReadableSpan, SimpleSpanProcessor, SpanExporter, TracerProvider } from '@opentelemetry/sdk-trace';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-grpc';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { ATTR_SERVICE_NAME, ATTR_TELEMETRY_SDK_LANGUAGE } from '@opentelemetry/semantic-conventions';
-import { HrTime } from '@opentelemetry/api';
-import { addHrTimes, ExportResult, ExportResultCode, hrTime, millisToHrTime } from '@opentelemetry/core';
+import {
+  ATTR_SERVICE_INSTANCE_ID,
+  ATTR_SERVICE_NAME,
+  ATTR_TELEMETRY_SDK_LANGUAGE,
+  ATTR_TELEMETRY_SDK_NAME,
+  ATTR_TELEMETRY_SDK_VERSION,
+  TELEMETRY_SDK_LANGUAGE_VALUE_JAVA,
+} from '@opentelemetry/semantic-conventions';
+import { addHrTimes, ExportResult, ExportResultCode, hrTime, millisToHrTime, SDK_INFO } from '@opentelemetry/core';
 
 export interface FakeSpan {
   name: string;
   service: string;
   relativeStartTime: number;
   relativeEndTime: number;
+  /**
+   * Defaults to {@link SpanKind.INTERNAL}
+   */
+  kind?: SpanKind;
   attributes?: Attributes;
   children: Array<FakeSpan>;
 }
@@ -32,6 +43,14 @@ export class FakeTraceExporter {
   private readonly tracerName = 'trace-generator';
   private readonly sdk = new NodeSDK();
   private tracerProviders = new Map<string, TracerProvider>();
+  /**
+   * Resource attributes the cached tracer providers were created with
+   */
+  private resourceAttributesKey = '{}';
+  /**
+   * Stable `service.instance.id` per service, so that all traces of a generator run belong to the same instances
+   */
+  private serviceInstanceIds = new Map<string, string>();
   private exporter: DynamicUrlExporter;
 
   constructor(hostname: string, port: number) {
@@ -43,28 +62,63 @@ export class FakeTraceExporter {
     this.exporter.setUrl(hostname, port);
   }
 
-  private writeSpan(fakeSpan: FakeSpan, globalStartTime: HrTime) {
+  private getServiceInstanceId(service: string): string {
+    let instanceId = this.serviceInstanceIds.get(service);
+    if (instanceId === undefined) {
+      instanceId = randomUUID();
+      this.serviceInstanceIds.set(service, instanceId);
+    }
+    return instanceId;
+  }
+
+  /**
+   * Build the resource attributes of a service according to the OpenTelemetry semantic conventions.
+   * The generated apps are Java-like, so the telemetry is declared to originate from the Java SDK.
+   */
+  private buildResourceAttributes(service: string, resourceAttributes: Attributes): Attributes {
+    return {
+      [ATTR_TELEMETRY_SDK_NAME]: SDK_INFO[ATTR_TELEMETRY_SDK_NAME],
+      [ATTR_TELEMETRY_SDK_VERSION]: SDK_INFO[ATTR_TELEMETRY_SDK_VERSION],
+      [ATTR_TELEMETRY_SDK_LANGUAGE]: TELEMETRY_SDK_LANGUAGE_VALUE_JAVA,
+      [ATTR_SERVICE_INSTANCE_ID]: this.getServiceInstanceId(service),
+      ...resourceAttributes,
+      // Each generated app is its own service, so the service name may not be overridden
+      [ATTR_SERVICE_NAME]: service,
+    };
+  }
+
+  private getTracerProvider(service: string, resourceAttributes: Attributes): TracerProvider {
+    // A resource is immutable, so tracer providers are recreated once the requested resource attributes change.
+    // All spans of previous traces have already been exported, so the old providers can simply be discarded.
+    const resourceAttributesKey = JSON.stringify(resourceAttributes);
+    if (resourceAttributesKey !== this.resourceAttributesKey) {
+      this.tracerProviders.clear();
+      this.resourceAttributesKey = resourceAttributesKey;
+    }
+
+    let tracerProvider = this.tracerProviders.get(service);
+    if (tracerProvider === undefined) {
+      tracerProvider = new TracerProvider({
+        resource: resourceFromAttributes(this.buildResourceAttributes(service, resourceAttributes)),
+        spanProcessors: [new SimpleSpanProcessor({ exporter: this.exporter })],
+      });
+      this.tracerProviders.set(service, tracerProvider);
+    }
+    return tracerProvider;
+  }
+
+  private writeSpan(fakeSpan: FakeSpan, globalStartTime: HrTime, resourceAttributes: Attributes) {
     const opts: SpanOptions = {
+      kind: fakeSpan.kind ?? SpanKind.INTERNAL,
       startTime: addHrTimes(globalStartTime, millisToHrTime(fakeSpan.relativeStartTime)),
       attributes: fakeSpan.attributes,
     };
 
-    let tracerProvider = this.tracerProviders.get(fakeSpan.service);
-    if (tracerProvider === undefined) {
-      tracerProvider = new TracerProvider({
-        resource: resourceFromAttributes({
-          [ATTR_SERVICE_NAME]: fakeSpan.service,
-          [ATTR_TELEMETRY_SDK_LANGUAGE]: 'java',
-        }),
-        spanProcessors: [new SimpleSpanProcessor({ exporter: this.exporter })],
-      });
-      this.tracerProviders.set(fakeSpan.service, tracerProvider);
-    }
-    const tracer = tracerProvider.getTracer(this.tracerName);
+    const tracer = this.getTracerProvider(fakeSpan.service, resourceAttributes).getTracer(this.tracerName);
 
     tracer.startActiveSpan(fakeSpan.name, opts, (span: Span) => {
       fakeSpan.children.forEach((childSpan) => {
-        this.writeSpan(childSpan, globalStartTime);
+        this.writeSpan(childSpan, globalStartTime, resourceAttributes);
       });
       span.end(addHrTimes(globalStartTime, millisToHrTime(fakeSpan.relativeEndTime)));
     });
@@ -72,14 +126,17 @@ export class FakeTraceExporter {
 
   /**
    * Export a trace and wait until the collector has acknowledged all of its spans
+   * @param fakeTrace The trace to export
+   * @param resourceAttributes Additional attributes for the resource of every service, e.g. `host.name`.
+   *   Attributes such as `service.instance.id` or `telemetry.sdk.language` may be overridden, `service.name` may not.
    * @throws {TraceExportError} if any span could not be exported
    */
-  async writeTrace(fakeTrace: FakeTrace): Promise<void> {
+  async writeTrace(fakeTrace: FakeTrace, resourceAttributes: Attributes = {}): Promise<void> {
     // Spans are handed to the exporter synchronously when they end, so all exports
     // started while writing this trace belong to it
     const exports = this.exporter.collectExports(() => {
       fakeTrace.forEach((span) => {
-        this.writeSpan(span, hrTime());
+        this.writeSpan(span, hrTime(), resourceAttributes);
       });
     });
 

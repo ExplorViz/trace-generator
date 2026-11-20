@@ -102,7 +102,14 @@ export interface TraceGenerationRequest {
   allowCyclicCalls: boolean;
   visitAllMethods?: boolean;
   traceSeed?: number;
+  /**
+   * Attributes included in every generated span
+   */
   customAttributes: Record<string, string>;
+  /**
+   * Attributes added to the resource of every generated service, e.g. `explorviz.token.id`
+   */
+  resourceAttributes?: Record<string, string>;
 }
 
 /**

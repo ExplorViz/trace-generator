@@ -108,23 +108,26 @@ export function getHostname(): string {
 }
 
 /**
- * Find the first non-internal IPv4 address of the host
- * @returns String representation of the found IP address
+ * Find all IP addresses of the host, excluding loopback interfaces, as specified for the `host.ip`
+ * resource attribute of the OpenTelemetry semantic conventions
+ * @returns IPv4 addresses in dotted-quad notation and IPv6 addresses in RFC 5952 format
  */
-export function getHostIP(): string {
-  const fallbackIP = '0.0.0.0';
-  const nets = networkInterfaces();
-  for (const key of Object.keys(nets)) {
-    const netInfo = nets[key];
-    if (netInfo) {
-      for (const net of netInfo) {
-        if (net.family === 'IPv4' && !net.internal) {
-          return net.address.toString();
-        }
-      }
-    }
-  }
-  return fallbackIP;
+export function getHostIPs(): Array<string> {
+  const addresses = Object.values(networkInterfaces())
+    .flatMap((netInfo) => netInfo ?? [])
+    .filter((net) => !net.internal)
+    .map((net) => net.address)
+    .filter((address) => !isLinkLocalAddress(address));
+  // Several interfaces may share an address
+  return [...new Set(addresses)];
+}
+
+/**
+ * Link-local addresses (169.254.0.0/16, fe80::/10) are only valid on a single network link and
+ * are ambiguous without their zone, so they do not help to identify the host
+ */
+function isLinkLocalAddress(address: string): boolean {
+  return /^169\.254\./.test(address) || /^fe[89ab][0-9a-f]:/i.test(address);
 }
 
 /**

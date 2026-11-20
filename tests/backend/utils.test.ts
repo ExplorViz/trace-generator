@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   capitalizeString,
-  getHostIP,
+  getHostIPs,
   getHostname,
   isValidInteger,
   isValidNumber,
@@ -147,26 +147,37 @@ describe('getHostname', () => {
   });
 });
 
-describe('getHostIP', () => {
-  it('should return an IP address or fallback', () => {
-    const ip = getHostIP();
-    expect(ip).toBeTruthy();
-    expect(typeof ip).toBe('string');
-
-    // Should be a valid IP format or the fallback
-    const ipPattern = /^(\d{1,3}\.){3}\d{1,3}$/;
-    expect(ipPattern.test(ip)).toBe(true);
+describe('getHostIPs', () => {
+  it('should return the non-loopback addresses of the host', () => {
+    const ips = getHostIPs();
+    expect(Array.isArray(ips)).toBe(true);
+    ips.forEach((ip) => {
+      expect(typeof ip).toBe('string');
+      expect(ip).not.toBe('127.0.0.1');
+      expect(ip).not.toBe('::1');
+    });
   });
 
-  it('should return a string that looks like an IPv4 address', () => {
-    const ip = getHostIP();
-    const parts = ip.split('.');
-
-    expect(parts).toHaveLength(4);
-    parts.forEach((part) => {
-      const num = parseInt(part, 10);
-      expect(num).toBeGreaterThanOrEqual(0);
-      expect(num).toBeLessThanOrEqual(255);
+  it('should exclude link-local addresses and duplicates', () => {
+    const ips = getHostIPs();
+    expect(new Set(ips).size).toBe(ips.length);
+    ips.forEach((ip) => {
+      expect(ip).not.toMatch(/^169\.254\./);
+      expect(ip).not.toMatch(/^fe[89ab][0-9a-f]:/i);
     });
+  });
+
+  it('should format IPv4 addresses in dotted-quad notation', () => {
+    getHostIPs()
+      .filter((ip) => !ip.includes(':'))
+      .forEach((ip) => {
+        const parts = ip.split('.');
+        expect(parts).toHaveLength(4);
+        parts.forEach((part) => {
+          const num = parseInt(part, 10);
+          expect(num).toBeGreaterThanOrEqual(0);
+          expect(num).toBeLessThanOrEqual(255);
+        });
+      });
   });
 });

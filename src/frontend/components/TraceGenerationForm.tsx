@@ -1,29 +1,29 @@
-import { Info, Play, Plus, Send, Square, Trash2 } from 'lucide-react';
+import { Info, Play, Send, Square } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { TraceGenerationRequest } from '../../backend/shared/types';
 import { apiClient } from '../api/client';
-import { ResetButton } from './ResetButton';
+import { AttributeDefaults, AttributeEditor, attributesToRecord, createAttributes } from './AttributeEditor';
 
 interface TraceGenerationFormProps {
   onError: (error: string) => void;
   onSuccess?: (message: string) => void;
 }
 
-interface CustomAttribute {
-  id: number;
-  key: string;
-  value: string;
-}
-
-const DEFAULT_CUSTOM_ATTRIBUTES: Omit<CustomAttribute, 'id'>[] = [
+/**
+ * Attributes describing the entity producing the telemetry (e.g. a service instance) belong to the resource
+ * according to the OpenTelemetry semantic conventions. ExplorViz looks for the landscape token in the
+ * resource attributes first. `service.name`, `service.instance.id`, `telemetry.sdk.*` and `host.*` are set
+ * by the backend, but all of them except `service.name` may be overridden here.
+ */
+const DEFAULT_RESOURCE_ATTRIBUTES: AttributeDefaults = [
   { key: 'explorviz.token.id', value: 'mytokenvalue' },
   { key: 'explorviz.token.secret', value: 'mytokensecret' },
-  { key: 'telemetry.sdk.language', value: 'java' },
-  { key: 'service.instance.id', value: '0' },
 ];
 
+const DEFAULT_SPAN_ATTRIBUTES: AttributeDefaults = [];
+
 export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormProps) {
-  const [formData, setFormData] = useState<Omit<TraceGenerationRequest, 'customAttributes'>>({
+  const [formData, setFormData] = useState<Omit<TraceGenerationRequest, 'customAttributes' | 'resourceAttributes'>>({
     targetHostname: 'otel-collector',
     targetPort: 4317,
     duration: 1000,
@@ -34,10 +34,8 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
     visitAllMethods: false,
     traceSeed: undefined,
   });
-  const [customAttributes, setCustomAttributes] = useState<CustomAttribute[]>(() =>
-    DEFAULT_CUSTOM_ATTRIBUTES.map((attr, idx) => ({ ...attr, id: idx + 1 }))
-  );
-  const [nextAttrId, setNextAttrId] = useState(DEFAULT_CUSTOM_ATTRIBUTES.length + 1);
+  const [resourceAttributes, setResourceAttributes] = useState(() => createAttributes(DEFAULT_RESOURCE_ATTRIBUTES));
+  const [spanAttributes, setSpanAttributes] = useState(() => createAttributes(DEFAULT_SPAN_ATTRIBUTES));
   const [loading, setLoading] = useState(false);
   const [isRepeating, setIsRepeating] = useState(false);
   const [intervalMs, setIntervalMs] = useState(1000);
@@ -59,30 +57,6 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
     }
   };
 
-  const addCustomAttribute = () => {
-    setCustomAttributes((prev) => [...prev, { id: nextAttrId, key: '', value: '' }]);
-    setNextAttrId((prev) => prev + 1);
-  };
-
-  const removeCustomAttribute = (id: number) => {
-    setCustomAttributes((prev) => prev.filter((attr) => attr.id !== id));
-  };
-
-  const updateCustomAttribute = (id: number, field: 'key' | 'value', value: string) => {
-    setCustomAttributes((prev) => prev.map((attr) => (attr.id === id ? { ...attr, [field]: value } : attr)));
-  };
-
-  const resetCustomAttributes = () => {
-    if (confirm('Reset all custom attributes to default values? This will remove all current attributes.')) {
-      const reset = DEFAULT_CUSTOM_ATTRIBUTES.map((attr, idx) => ({
-        ...attr,
-        id: idx + 1,
-      }));
-      setCustomAttributes(reset);
-      setNextAttrId(DEFAULT_CUSTOM_ATTRIBUTES.length + 1);
-    }
-  };
-
   const stopRepeating = () => {
     setIsRepeating(false);
     if (intervalRef.current) {
@@ -92,16 +66,10 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
   };
 
   const sendTrace = async () => {
-    const customAttrs: Record<string, string> = {};
-    customAttributes.forEach((attr) => {
-      if (attr.key.trim() && attr.value.trim()) {
-        customAttrs[attr.key.trim()] = attr.value.trim();
-      }
-    });
-
     const request: TraceGenerationRequest = {
       ...formData,
-      customAttributes: customAttrs,
+      customAttributes: attributesToRecord(spanAttributes),
+      resourceAttributes: attributesToRecord(resourceAttributes),
     };
 
     try {
@@ -395,60 +363,21 @@ export function TraceGenerationForm({ onError, onSuccess }: TraceGenerationFormP
         </div>
       </div>
 
-      {/* Custom Span Attributes */}
-      <div>
-        <h3 className="text-xl font-bold text-primary mb-4 flex items-center gap-2">
-          Custom Span Attributes
-          <div className="group relative">
-            <span className="info-icon">
-              <Info className="w-4 h-4" />
-            </span>
-            <span className="tooltip w-64">Fixed attributes included with every generated span</span>
-          </div>
-        </h3>
-        <div className="space-y-3">
-          {customAttributes.map((attr) => (
-            <div key={attr.id} className="flex items-center gap-3">
-              <input
-                type="text"
-                value={attr.key}
-                onChange={(e) => updateCustomAttribute(attr.id, 'key', e.target.value)}
-                placeholder="Attribute key"
-                pattern="[a-zA-Z0-9\.\-]+"
-                className="material-input min-w-[200px] flex-1 max-w-md"
-              />
-              <span className="text-muted font-semibold">:</span>
-              <input
-                type="text"
-                value={attr.value}
-                onChange={(e) => updateCustomAttribute(attr.id, 'value', e.target.value)}
-                placeholder="Attribute value"
-                pattern="[a-zA-Z0-9\.\-]+"
-                className="material-input min-w-[200px] flex-1"
-              />
-              <button
-                type="button"
-                onClick={() => removeCustomAttribute(attr.id)}
-                className="action-btn action-btn-delete flex-shrink-0"
-                title="Remove attribute"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-3 mt-3 justify-between items-center">
-          <button
-            type="button"
-            onClick={addCustomAttribute}
-            className="material-button-secondary flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            Add Attribute
-          </button>
-          <ResetButton onReset={resetCustomAttributes} />
-        </div>
-      </div>
+      <AttributeEditor
+        title="Resource Attributes"
+        tooltip="Attributes describing every generated service, e.g. the ExplorViz landscape token"
+        attributes={resourceAttributes}
+        defaults={DEFAULT_RESOURCE_ATTRIBUTES}
+        onChange={setResourceAttributes}
+      />
+
+      <AttributeEditor
+        title="Span Attributes"
+        tooltip="Fixed attributes included with every generated span"
+        attributes={spanAttributes}
+        defaults={DEFAULT_SPAN_ATTRIBUTES}
+        onChange={setSpanAttributes}
+      />
 
       <button
         type="submit"

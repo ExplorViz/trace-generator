@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { Attributes } from '@opentelemetry/api';
+import { Attributes, SpanKind } from '@opentelemetry/api';
 import { ATTR_CODE_FUNCTION_NAME } from '@opentelemetry/semantic-conventions';
 import { strict as assert } from 'assert';
 import { NameGenerator } from './naming';
@@ -509,9 +509,11 @@ export function generateFakeTrace(apps: Array<FakeApp>, params: TraceGenerationP
   }
   spanAttrs[ATTR_CODE_FUNCTION_NAME] = entryPointFqn + '.' + entryMethod;
 
+  // The entry call handles an incoming request, so it is the server-side span of its service
   const entrySpan: FakeSpan = {
     name: `${entryPointFqn}.${entryMethod}`,
     service: entryPoint.parentAppName,
+    kind: SpanKind.SERVER,
     relativeStartTime: 0,
     relativeEndTime: params.duration,
     attributes: { ...spanAttrs },
@@ -603,9 +605,12 @@ export function generateFakeTrace(apps: Array<FakeApp>, params: TraceGenerationP
 
     const classFqn = getClassFqn(next.class);
     spanAttrs[ATTR_CODE_FUNCTION_NAME] = classFqn + '.' + next.method;
+    // Calls into another app are remote requests and thus handled by a server-side span
+    const isRemoteCall = next.class.parentAppName !== previousClass.parentAppName;
     const nextSpan: FakeSpan = {
       name: `${classFqn}.${next.method}`,
       service: next.class.parentAppName,
+      kind: isRemoteCall ? SpanKind.SERVER : SpanKind.INTERNAL,
       relativeStartTime: timePassed,
       relativeEndTime: -1,
       attributes: { ...spanAttrs },
