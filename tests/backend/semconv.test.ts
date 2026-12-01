@@ -1,4 +1,4 @@
-import { SpanKind } from '@opentelemetry/api';
+import { context, SpanKind, trace } from '@opentelemetry/api';
 import { ExportResultCode } from '@opentelemetry/core';
 import { ReadableSpan } from '@opentelemetry/sdk-trace';
 import {
@@ -109,6 +109,20 @@ describe('OpenTelemetry semantic conventions', () => {
 
     afterEach(async () => {
       await exporter.shutdown();
+    });
+
+    it('links child spans to their parent and starts each trace at a root span', async () => {
+      // Writing a trace while another span is active, e.g. the span of the incoming HTTP request,
+      // must not attach the generated trace to it
+      const outerSpan = trace.getTracer('test').startSpan('outer');
+      await context.with(trace.setSpan(context.active(), outerSpan), () => exporter.writeTrace(fakeTrace));
+      outerSpan.end();
+
+      const root = exportedSpans.find((span) => span.name === 'org.example.Foo.bar')!;
+      const child = exportedSpans.find((span) => span.name === 'org.example.Baz.qux')!;
+      expect(root.parentSpanContext).toBeUndefined();
+      expect(child.parentSpanContext?.spanId).toBe(root.spanContext().spanId);
+      expect(child.spanContext().traceId).toBe(root.spanContext().traceId);
     });
 
     it('describes each service with the required resource attributes', async () => {

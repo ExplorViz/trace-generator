@@ -53,4 +53,4 @@ COPY --from=builder /app/public ./public
 EXPOSE 8079
 
 # Start the backend server
-CMD ["node", "dist/backend/server.js"]
+CMD ["node", "--import", "./dist/backend/instrumentation.js", "dist/backend/server.js"]

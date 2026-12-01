@@ -90,11 +90,13 @@ docker run -p 8079:8079 trace-generator
 
 The following environment variables can be configured when running the Docker container:
 
-| Environment variable      | Description                      | Default        |
-| ------------------------- | -------------------------------- | -------------- |
-| `BACKEND_PORT`            | Port for the backend server      | 8079           |
-| `OTEL_COLLECTOR_HOSTNAME` | OpenTelemetry Collector hostname | otel-collector |
-| `OTEL_COLLECTOR_PORT`     | OpenTelemetry Collector port     | 4317           |
+| Environment variable      | Description                                       | Default               |
+| ------------------------- | ------------------------------------------------- | --------------------- |
+| `BACKEND_PORT`            | Port for the backend server                       | 8079                  |
+| `OTEL_COLLECTOR_HOSTNAME` | OpenTelemetry Collector hostname                  | otel-collector        |
+| `OTEL_COLLECTOR_PORT`     | OpenTelemetry Collector port                      | 4317                  |
+| `OTEL_SDK_DISABLED`       | See [Self-instrumentation](#self-instrumentation) | true                  |
+| `OTEL_ENDPOINT`           | See [Self-instrumentation](#self-instrumentation) | http://localhost:4317 |
 
 Example with custom configuration:
 
@@ -110,6 +112,22 @@ docker run -p 8079:8079 \
 >
 > The OpenTelemetry Collector URL can also be configured per-request via the frontend form, which
 > will override the default environment variable values for that specific trace generation request.
+
+### Self-instrumentation
+
+Like the other ExplorViz services, the trace generator can export telemetry about itself via
+OpenTelemetry: traces of its HTTP requests (HTTP and Express instrumentation) as well as HTTP and
+Node.js runtime metrics. This telemetry uses the service name `trace-generator` and is independent
+of the generated traces. It is disabled by default and configured via environment variables:
+
+| Environment variable | Description                                                  | Default               |
+| -------------------- | ------------------------------------------------------------ | --------------------- |
+| `OTEL_SDK_DISABLED`  | Set to `false` to export telemetry about the trace generator | true                  |
+| `OTEL_ENDPOINT`      | OTLP gRPC endpoint of the OpenTelemetry Collector            | http://localhost:4317 |
+| `OTEL_SERVICE_NAME`  | Service name of the trace generator's own telemetry          | trace-generator       |
+
+The instrumentation lives in `src/backend/instrumentation.ts` and is preloaded via `node --import`
+(already set up in `pnpm run dev:backend`, `pnpm start` and the Docker image).
 
 ### Testing
 

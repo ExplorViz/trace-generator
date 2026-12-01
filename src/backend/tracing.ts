@@ -1,6 +1,5 @@
 import { randomUUID } from 'crypto';
-import { Attributes, HrTime, Span, SpanKind, SpanOptions } from '@opentelemetry/api';
-import { NodeSDK } from '@opentelemetry/sdk-node';
+import { Attributes, Context, HrTime, ROOT_CONTEXT, SpanKind, SpanOptions, trace } from '@opentelemetry/api';
 import { ReadableSpan, SpanExporter, SpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-grpc';
 import { resourceFromAttributes } from '@opentelemetry/resources';
@@ -47,7 +46,6 @@ const MAX_EXPORT_BATCH_SIZE = 512;
 
 export class FakeTraceExporter {
   private readonly tracerName = 'trace-generator';
-  private readonly sdk = new NodeSDK();
   private tracerProviders = new Map<string, TracerProvider>();
   /**
    * Resource attributes the cached tracer providers were created with
@@ -62,7 +60,6 @@ export class FakeTraceExporter {
 
   constructor(hostname: string, port: number) {
     this.exporter = new DynamicUrlExporter(hostname, port);
-    this.sdk.start();
   }
 
   setUrl(hostname: string, port: number) {
@@ -114,7 +111,16 @@ export class FakeTraceExporter {
     return tracerProvider;
   }
 
-  private writeSpan(fakeSpan: FakeSpan, globalStartTime: HrTime, resourceAttributes: Attributes) {
+  /**
+   * Write a span and its children. The parent is passed explicitly instead of relying on the active context,
+   * so that generated traces are never attached to the trace generator's own telemetry (see `instrumentation.ts`).
+   */
+  private writeSpan(
+    fakeSpan: FakeSpan,
+    globalStartTime: HrTime,
+    resourceAttributes: Attributes,
+    parentContext: Context = ROOT_CONTEXT
+  ) {
     const opts: SpanOptions = {
       kind: fakeSpan.kind ?? SpanKind.INTERNAL,
       startTime: addHrTimes(globalStartTime, millisToHrTime(fakeSpan.relativeStartTime)),
@@ -123,12 +129,12 @@ export class FakeTraceExporter {
 
     const tracer = this.getTracerProvider(fakeSpan.service, resourceAttributes).getTracer(this.tracerName);
 
-    tracer.startActiveSpan(fakeSpan.name, opts, (span: Span) => {
-      fakeSpan.children.forEach((childSpan) => {
-        this.writeSpan(childSpan, globalStartTime, resourceAttributes);
-      });
-      span.end(addHrTimes(globalStartTime, millisToHrTime(fakeSpan.relativeEndTime)));
+    const span = tracer.startSpan(fakeSpan.name, opts, parentContext);
+    const spanContext = trace.setSpan(parentContext, span);
+    fakeSpan.children.forEach((childSpan) => {
+      this.writeSpan(childSpan, globalStartTime, resourceAttributes, spanContext);
     });
+    span.end(addHrTimes(globalStartTime, millisToHrTime(fakeSpan.relativeEndTime)));
   }
 
   /**
@@ -159,7 +165,7 @@ export class FakeTraceExporter {
   }
 
   async shutdown(): Promise<void> {
-    return this.sdk.shutdown();
+    return this.exporter.shutdown();
   }
 }
 
