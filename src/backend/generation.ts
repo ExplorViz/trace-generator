@@ -7,18 +7,6 @@ import { FakeSpan, FakeTrace } from './tracing';
 
 import { AppGenerationParameters, FakeApp, FakeClass, FakePackage } from './shared/types';
 
-// TraceGenerationParameters uses CommunicationStyle enum, so we keep a local version
-export interface TraceGenerationParameters {
-  duration: number;
-  callCount: number;
-  maxConnectionDepth: number;
-  communicationStyle: CommunicationStyle;
-  allowCyclicCalls: boolean;
-  visitAllMethods?: boolean;
-  fixedAttributes?: Attributes;
-  seed?: number;
-}
-
 function isClass(codeUnit: FakeClass | FakePackage): codeUnit is FakeClass {
   return (codeUnit as FakeClass).methods !== undefined;
 }
