@@ -2,7 +2,7 @@ import { CleanedLandscape, LandscapeGenerationRequest, TraceGenerationRequest } 
 
 const API_BASE_URL = '/api';
 
-export class ApiClient {
+class ApiClient {
   /**
    * Get current landscape
    */

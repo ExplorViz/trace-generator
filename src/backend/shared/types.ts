@@ -46,36 +46,6 @@ export interface AppGenerationParameters {
 }
 
 /**
- * Parameters for generating traces
- */
-export interface TraceGenerationParameters {
-  duration: number;
-  callCount: number;
-  maxConnectionDepth: number;
-  communicationStyle: string;
-  allowCyclicCalls: boolean;
-  visitAllMethods?: boolean;
-  fixedAttributes: Record<string, string>;
-  seed?: number;
-}
-
-/**
- * OpenTelemetry Collector connection parameters
- */
-export interface OtelCollectorParameters {
-  targetHostname: string;
-  targetPort: number;
-}
-
-/**
- * Custom span attribute
- */
-export interface CustomAttribute {
-  key: string;
-  value: string;
-}
-
-/**
  * Request body for landscape generation
  */
 export interface LandscapeGenerationRequest {

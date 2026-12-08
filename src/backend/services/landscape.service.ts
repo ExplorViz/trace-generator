@@ -1,13 +1,9 @@
 import { generateFakeApps } from '../generation';
 import { LandscapeStore } from '../landscape';
-import { AppGenerationParameters } from '../shared/types';
+import { AppGenerationParameters, CleanedLandscape } from '../shared/types';
 import { isValidInteger } from '../utils';
 import { convertStructureLandscapeToRegular, isStructureLandscape } from '../utils/landscape-structure-converter';
-import {
-  CleanedLandscape,
-  cleanLandscapeForSerialization,
-  reconstructParentReferences,
-} from '../utils/landscape.utils';
+import { cleanLandscapeForSerialization, reconstructParentReferences } from '../utils/landscape.utils';
 
 export class LandscapeService {
   private landscapeStore: LandscapeStore;

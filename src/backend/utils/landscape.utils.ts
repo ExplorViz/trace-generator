@@ -1,9 +1,6 @@
 import { getClassFqn } from '../generation';
 import { CleanedClass, CleanedLandscape, CleanedPackage, FakeApp, FakeClass, FakePackage } from '../shared/types';
 
-// Re-export types for convenience
-export type { CleanedClass, CleanedLandscape, CleanedPackage };
-
 /**
  * Clean landscape for JSON serialization (remove circular references)
  */
